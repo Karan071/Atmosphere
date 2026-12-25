@@ -1,5 +1,6 @@
 @preconcurrency import AVFoundation
 import AudioToolbox
+import AudioGuard
 
 /// Multi-layer looping playback with click-free gain ramps.
 ///
@@ -43,6 +44,11 @@ public final class AudioEngine {
     public var sleepGain: Float = 1
     /// Extra attenuation used by the wake-up fade-in.
     public var wakeGain: Float = 1
+
+    /// Called when playback stopped by itself, because the audio device changed and would not start again.
+    public var onFailure: (Error) -> Void = { _ in }
+    /// Starts one player. Replaced in tests, to act as hardware that does not respond.
+    var startNode: (AVAudioPlayerNode) throws -> Void = { try AudioGuard.play($0) }
 
     /// Longest file held in memory; longer ones are streamed from disk.
     private let bufferedSeconds = 120.0
@@ -100,10 +106,15 @@ public final class AudioEngine {
         }
         voice.target = volume
         engine.attach(voice.node)
-        engine.connect(voice.node, to: bus, format: nodeFormat)
+        do { try AudioGuard.connect(voice.node, to: bus, in: engine, format: nodeFormat) }
+        catch {
+            engine.detach(voice.node)
+            throw error
+        }
         voice.node.volume = 0
         voices[id] = voice
-        if engine.isRunning { start(voice) }
+        // If this fails, `play()` tries again and reports it.
+        if engine.isRunning { try? start(voice) }
     }
 
     public func setVolume(_ volume: Float, for id: String) { voices[id]?.target = volume }
@@ -141,8 +152,17 @@ public final class AudioEngine {
             engine.prepare()
             try engine.start()
         }
+        do { try voices.values.forEach(start) }
+        catch {
+            // Clean, so that the next attempt starts from the beginning.
+            isPlaying = false
+            transportGain = 0
+            bus.outputVolume = 0
+            engine.stop()
+            rewind()
+            throw error
+        }
         isPlaying = true
-        voices.values.forEach(start)
     }
 
     public func pause() { isPlaying = false }
@@ -199,9 +219,8 @@ public final class AudioEngine {
         return buffer
     }
 
-    private func start(_ voice: Voice) {
+    private func start(_ voice: Voice) throws {
         guard !voice.started else { return }
-        voice.started = true
         if let buffer = voice.buffer {
             voice.node.scheduleBuffer(buffer, at: nil, options: .loops, completionHandler: nil)
         } else {
@@ -209,8 +228,22 @@ public final class AudioEngine {
             enqueueFile(voice)
             enqueueFile(voice)
         }
-        voice.node.play()
+        do { try startNode(voice.node) }
+        catch {
+            rewind(voice)
+            throw error
+        }
+        voice.started = true
     }
+
+    /// Clears what is queued, so the voice can start afresh.
+    private func rewind(_ voice: Voice) {
+        voice.generation += 1
+        voice.node.stop()
+        voice.started = false
+    }
+
+    private func rewind() { voices.values.forEach(rewind) }
 
     private func enqueueFile(_ voice: Voice) {
         guard let file = voice.file else { return }
@@ -234,11 +267,8 @@ public final class AudioEngine {
 
     /// The output device changed: the engine has stopped, so rebuild the schedule.
     private func recover() {
-        for voice in voices.values {
-            voice.generation += 1
-            voice.node.stop()
-            voice.started = false
-        }
-        if isPlaying { try? play() }
+        rewind()
+        guard isPlaying else { return }
+        do { try play() } catch { onFailure(error) }
     }
 }

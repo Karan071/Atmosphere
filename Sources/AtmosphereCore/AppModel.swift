@@ -109,12 +109,15 @@ public final class AppModel {
         soundIDs = mix.layers.map(\.soundID)
         reload()
         updateClock()
+        engine.onFailure = { [weak self] in self?.audioFailed($0) }
     }
 
     // MARK: Transport
 
     public func play() {
         isPlaying = true
+        // It ran out while paused, so it must not stop what is starting now.
+        if let sleepTimer, sleepTimer.remaining() == 0 { cancelSleepTimer() }
         if sleepTimer == nil { engine.sleepGain = 1 }
         engine.wakeGain = rise?.gain(at: .now) ?? 1
         sync()
@@ -315,9 +318,13 @@ public final class AppModel {
             updateActivity()
             startTicking()
         } catch {
-            isPlaying = false
-            errorMessage = "Audio could not start: \(error.localizedDescription)"
+            audioFailed(error)
         }
+    }
+
+    private func audioFailed(_ error: Error) {
+        pause()
+        errorMessage = "Audio could not start. \(error.localizedDescription)"
     }
 
     // MARK: Smart features

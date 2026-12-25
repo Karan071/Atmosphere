@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import Observation
 import AVFoundation
+import AudioGuard
 @testable import AtmosphereCore
 
 private func rms(_ samples: [Float]) -> Float {
@@ -443,4 +444,72 @@ func recordingsLoopCleanly(id: String) {
     #expect(app.origin == .template(Catalog.templates[0].id))
     app.step(-1)
     #expect(app.origin == .template(last.id))
+}
+
+@Test @MainActor func audioThatDoesNotRespondIsAnErrorNotACrash() async throws {
+    // Raises a real AVFAudio exception, because the player belongs to no engine.
+    #expect(throws: (any Error).self) { try AudioGuard.play(AVAudioPlayerNode()) }
+
+    let (app, audio) = try model()
+    let working = audio.startNode
+    audio.startNode = { _ in throw CocoaError(.featureUnsupported) }
+    app.start(Catalog.templates[0])
+    await app.loading?.value
+    #expect(!app.isPlaying && !audio.isPlaying)
+    #expect(app.errorMessage != nil)
+
+    audio.startNode = working
+    app.play()
+    await app.loading?.value
+    #expect(app.isPlaying && audio.isPlaying)
+    for _ in 0..<40 { app.tick(elapsed: 0.05) }
+    #expect(rms(try audio.render(frames: 44_100)) > 0.001, "Sound comes back once the device responds")
+}
+
+@Test @MainActor func aSleepTimerThatRanOutWhilePausedDoesNotStopTheNextPlay() async throws {
+    let (app, _) = try model()
+    app.startSleepTimer(minutes: 0.001)
+    app.pause()
+    await app.loading?.value
+    try await Task.sleep(for: .milliseconds(120))
+    app.play()
+    await app.loading?.value
+    app.tick(elapsed: 0.1)
+    #expect(app.isPlaying && app.sleepTimer == nil)
+}
+
+@Test @MainActor func damagedPreferencesDoNotStopTheApp() throws {
+    let defaults = UserDefaults(suiteName: URL.temporaryDirectory.appending(path: "test-\(UUID().uuidString)").path)!
+    for key in ["session", "pomodoro", "schedules", "habits", "listening"] { defaults.set(Data("{broken".utf8), forKey: key) }
+    let app = AppModel(container: try Store.container(inMemory: true), engine: try AudioEngine(manualRendering: true), defaults: defaults)
+    #expect(app.origin == .template(Catalog.templates[0].id))
+    #expect(app.schedules.isEmpty && app.stats.isEmpty && app.pomodoroSettings == PomodoroSettings())
+}
+
+@Test @MainActor func unusualAudioFilesImportOrExplainWhyNot() async throws {
+    let (app, engine) = try model()
+    func file(_ rate: Double, _ channels: AVAudioChannelCount, frames: AVAudioFrameCount) throws -> URL {
+        let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).wav")
+        let layout = AVAudioChannelLayout(layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | channels)!
+        let format = AVAudioFormat(standardFormatWithSampleRate: rate, channelLayout: layout)
+        let out = try AVAudioFile(forWriting: url, settings: format.settings)
+        if frames > 0 {
+            let buffer = AVAudioPCMBuffer(pcmFormat: out.processingFormat, frameCapacity: frames)!
+            buffer.frameLength = frames
+            try out.write(from: buffer)
+        }
+        return url
+    }
+    let urls = [try file(8_000, 1, frames: 800), try file(192_000, 2, frames: 4_000), try file(48_000, 6, frames: 4_800), try file(44_100, 1, frames: 1)]
+    defer { urls.forEach { try? FileManager.default.removeItem(at: $0) } }
+    urls.forEach(app.importSound)
+    #expect(app.imports.count == urls.count && app.errorMessage == nil)
+    for sound in app.imports { app.addSound(sound.id) }
+    app.play()
+    await app.loading?.value
+    #expect(app.isPlaying)
+    #expect(engine.layerIDs.union(app.missing).isSuperset(of: app.imports.map(\.id)), "Each one plays or is marked")
+
+    app.importSound(from: try file(44_100, 1, frames: 0))
+    #expect(app.errorMessage != nil)
 }
