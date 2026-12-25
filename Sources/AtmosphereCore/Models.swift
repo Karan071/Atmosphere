@@ -1,0 +1,92 @@
+import Foundation
+
+public struct Layer: Codable, Hashable, Identifiable, Sendable {
+    public var soundID: String
+    public var volume: Double
+    public var enabled: Bool
+    public var muted: Bool
+    public var id: String { soundID }
+
+    public init(soundID: String, volume: Double = 0.5, enabled: Bool = true, muted: Bool = false) {
+        self.soundID = soundID
+        self.volume = volume
+        self.enabled = enabled
+        self.muted = muted
+    }
+
+    /// The gain the engine should use for this layer.
+    public var effectiveVolume: Double { muted ? 0 : min(max(volume, 0), 1) }
+}
+
+/// A playable soundscape: what the player, templates and saved presets all share.
+public struct Mix: Codable, Hashable, Sendable {
+    public var name: String
+    public var visualID: String
+    public var masterVolume: Double
+    public var layers: [Layer]
+
+    public init(name: String, visualID: String, masterVolume: Double = 0.8, layers: [Layer] = []) {
+        self.name = name
+        self.visualID = visualID
+        self.masterVolume = masterVolume
+        self.layers = layers
+    }
+}
+
+public struct Template: Codable, Hashable, Identifiable, Sendable {
+    public let id: String
+    public let name: String
+    public let category: String
+    public let summary: String
+    public let visualID: String
+    public let masterVolume: Double
+    public let layers: [Layer]
+
+    public var mix: Mix { Mix(name: name, visualID: visualID, masterVolume: masterVolume, layers: layers) }
+}
+
+public struct SoundInfo: Identifiable, Hashable, Sendable {
+    public let id: String
+    public let name: String
+    public let symbol: String
+}
+
+public struct SceneInfo: Identifiable, Hashable, Sendable {
+    public let id: String
+    public let name: String
+    public let category: String
+}
+
+public enum Catalog {
+    public static let sounds: [SoundInfo] = [
+        ("rain", "Rain", "cloud.rain"), ("lightRain", "Light Rain", "cloud.drizzle"),
+        ("thunder", "Thunder", "cloud.bolt"), ("wind", "Wind", "wind"), ("breeze", "Breeze", "leaf.arrow.circlepath"),
+        ("waves", "Waves", "water.waves"), ("stream", "Stream", "drop"), ("leaves", "Leaves", "leaf"),
+        ("birds", "Birds", "bird"), ("seagulls", "Seagulls", "bird.fill"), ("crickets", "Crickets", "ant"),
+        ("fireplace", "Fireplace", "flame"), ("roomTone", "Room Ambience", "house"), ("cafe", "Cafe", "cup.and.saucer"),
+        ("train", "Train", "tram"), ("cabin", "Cabin Hum", "airplane.departure"),
+        ("brownNoise", "Brown Noise", "waveform"), ("drone", "Ambient Drone", "waveform.path"),
+        ("synthPad", "Ambient Synth", "pianokeys"),
+    ].map { SoundInfo(id: $0.0, name: $0.1, symbol: $0.2) }
+
+    public static let scenes: [SceneInfo] = [
+        ("mountains", "Mountain Night", "Mountains"), ("forest", "Forest Morning", "Forests"),
+        ("meadow", "Summer Dusk", "Forests"), ("ocean", "Open Ocean", "Oceans"),
+        ("rainWindow", "Rain at Night", "Rain"), ("nightSky", "Starfield", "Night Skies"),
+        ("cabin", "Fireside Cabin", "Cozy Interiors"), ("library", "Rainy Library", "Cozy Interiors"),
+        ("cafe", "Lantern Cafe", "Cozy Interiors"), ("train", "Night Train", "Cozy Interiors"),
+        ("abstract", "Aurora Drift", "Abstract"),
+    ].map { SceneInfo(id: $0.0, name: $0.1, category: $0.2) }
+
+    public static func sound(_ id: String) -> SoundInfo? { sounds.first { $0.id == id } }
+
+    public static let templates: [Template] = {
+        // The packaged app keeps resources in Contents/Resources; `swift run` and tests use the module bundle.
+        let url = Bundle.main.url(forResource: "templates", withExtension: "json")
+            ?? Bundle.module.url(forResource: "templates", withExtension: "json")
+        guard let url, let data = try? Data(contentsOf: url),
+              let templates = try? JSONDecoder().decode([Template].self, from: data)
+        else { return [] }
+        return templates
+    }()
+}

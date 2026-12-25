@@ -1,0 +1,290 @@
+[
+  {
+    "id": "rainy-library",
+    "name": "Rainy Library",
+    "category": "Study",
+    "summary": "Soft rain against tall windows, a quiet room, far-off thunder.",
+    "visualID": "library",
+    "masterVolume": 0.8,
+    "layers": [
+      {
+        "soundID": "rain",
+        "volume": 0.65,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "roomTone",
+        "volume": 0.4,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "thunder",
+        "volume": 0.3,
+        "enabled": true,
+        "muted": false
+      }
+    ]
+  },
+  {
+    "id": "deep-focus",
+    "name": "Deep Focus",
+    "category": "Work",
+    "summary": "Warm brown noise under a slow drone.",
+    "visualID": "abstract",
+    "masterVolume": 0.8,
+    "layers": [
+      {
+        "soundID": "brownNoise",
+        "volume": 0.6,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "drone",
+        "volume": 0.35,
+        "enabled": true,
+        "muted": false
+      }
+    ]
+  },
+  {
+    "id": "cozy-cabin",
+    "name": "Cozy Cabin",
+    "category": "Relax",
+    "summary": "A crackling fire while wind and rain pass outside.",
+    "visualID": "cabin",
+    "masterVolume": 0.8,
+    "layers": [
+      {
+        "soundID": "fireplace",
+        "volume": 0.7,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "wind",
+        "volume": 0.25,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "rain",
+        "volume": 0.3,
+        "enabled": true,
+        "muted": false
+      }
+    ]
+  },
+  {
+    "id": "forest-morning",
+    "name": "Forest Morning",
+    "category": "Nature",
+    "summary": "Birdsong, a small stream and stirring leaves.",
+    "visualID": "forest",
+    "masterVolume": 0.8,
+    "layers": [
+      {
+        "soundID": "birds",
+        "volume": 0.5,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "stream",
+        "volume": 0.45,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "leaves",
+        "volume": 0.35,
+        "enabled": true,
+        "muted": false
+      }
+    ]
+  },
+  {
+    "id": "ocean-escape",
+    "name": "Ocean Escape",
+    "category": "Nature",
+    "summary": "Rolling waves, sea wind and distant gulls.",
+    "visualID": "ocean",
+    "masterVolume": 0.8,
+    "layers": [
+      {
+        "soundID": "waves",
+        "volume": 0.75,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "wind",
+        "volume": 0.2,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "seagulls",
+        "volume": 0.3,
+        "enabled": true,
+        "muted": false
+      }
+    ]
+  },
+  {
+    "id": "midnight-coding",
+    "name": "Midnight Coding",
+    "category": "Work",
+    "summary": "A mellow synth pad with rain on the glass.",
+    "visualID": "rainWindow",
+    "masterVolume": 0.8,
+    "layers": [
+      {
+        "soundID": "synthPad",
+        "volume": 0.45,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "rain",
+        "volume": 0.45,
+        "enabled": true,
+        "muted": false
+      }
+    ]
+  },
+  {
+    "id": "japanese-cafe",
+    "name": "Japanese Cafe",
+    "category": "Relax",
+    "summary": "A murmuring cafe on a rainy afternoon.",
+    "visualID": "cafe",
+    "masterVolume": 0.8,
+    "layers": [
+      {
+        "soundID": "cafe",
+        "volume": 0.55,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "rain",
+        "volume": 0.35,
+        "enabled": true,
+        "muted": false
+      }
+    ]
+  },
+  {
+    "id": "mountain-night",
+    "name": "Mountain Night",
+    "category": "Nature",
+    "summary": "High wind and crickets under the stars.",
+    "visualID": "mountains",
+    "masterVolume": 0.8,
+    "layers": [
+      {
+        "soundID": "wind",
+        "volume": 0.45,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "crickets",
+        "volume": 0.4,
+        "enabled": true,
+        "muted": false
+      }
+    ]
+  },
+  {
+    "id": "train-journey",
+    "name": "Train Journey",
+    "category": "Travel",
+    "summary": "Wheels on the rails and the hum of the carriage.",
+    "visualID": "train",
+    "masterVolume": 0.8,
+    "layers": [
+      {
+        "soundID": "train",
+        "volume": 0.6,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "cabin",
+        "volume": 0.45,
+        "enabled": true,
+        "muted": false
+      }
+    ]
+  },
+  {
+    "id": "summer-evening",
+    "name": "Summer Evening",
+    "category": "Nature",
+    "summary": "Crickets and a light breeze at dusk.",
+    "visualID": "meadow",
+    "masterVolume": 0.8,
+    "layers": [
+      {
+        "soundID": "crickets",
+        "volume": 0.5,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "breeze",
+        "volume": 0.45,
+        "enabled": true,
+        "muted": false
+      }
+    ]
+  },
+  {
+    "id": "gentle-rain",
+    "name": "Gentle Rain",
+    "category": "Relax",
+    "summary": "Light rain with a distant wind.",
+    "visualID": "rainWindow",
+    "masterVolume": 0.8,
+    "layers": [
+      {
+        "soundID": "lightRain",
+        "volume": 0.65,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "wind",
+        "volume": 0.15,
+        "enabled": true,
+        "muted": false
+      }
+    ]
+  },
+  {
+    "id": "sleep-sanctuary",
+    "name": "Sleep Sanctuary",
+    "category": "Sleep",
+    "summary": "Deep brown noise and gentle rain to drift off to.",
+    "visualID": "nightSky",
+    "masterVolume": 0.8,
+    "layers": [
+      {
+        "soundID": "brownNoise",
+        "volume": 0.5,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "lightRain",
+        "volume": 0.4,
+        "enabled": true,
+        "muted": false
+      }
+    ]
+  }
+]

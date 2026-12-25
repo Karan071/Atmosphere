@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:atmosphere}",
+            "name": "Debug Atmosphere",
+            "target": "Atmosphere",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug Atmosphere"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:atmosphere}",
+            "name": "Release Atmosphere",
+            "target": "Atmosphere",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release Atmosphere"
+        }
+    ]
+}

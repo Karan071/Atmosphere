@@ -1,0 +1,86 @@
+import SwiftUI
+import AtmosphereCore
+
+enum Destination: String, CaseIterable, Identifiable {
+    case discover = "Discover", studio = "Studio", visuals = "Visuals", saved = "Saved"
+    var id: Self { self }
+    var symbol: String {
+        switch self {
+        case .discover: "sparkles"
+        case .studio: "slider.horizontal.3"
+        case .visuals: "photo.on.rectangle"
+        case .saved: "heart"
+        }
+    }
+}
+
+struct ContentView: View {
+    @Environment(AppModel.self) private var model
+    @State private var destination: Destination = .discover
+    @State private var immersive = false
+
+    var body: some View {
+        Group {
+            if immersive {
+                PlayerView(close: { immersive = false }, openStudio: {
+                    destination = .studio
+                    immersive = false
+                })
+                .transition(.opacity)
+            } else {
+                NavigationSplitView {
+                    List(Destination.allCases, selection: Binding(get: { destination }, set: { destination = $0 ?? destination })) { item in
+                        Label(item.rawValue, systemImage: item.symbol).tag(item)
+                    }
+                    .navigationSplitViewColumnWidth(190)
+                } detail: {
+                    VStack(spacing: 0) {
+                        Group {
+                            switch destination {
+                            case .discover: DiscoverView()
+                            case .studio: StudioView()
+                            case .visuals: VisualsView()
+                            case .saved: SavedView()
+                            }
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        Divider()
+                        NowPlayingBar { immersive = true }
+                    }
+                    .navigationTitle(destination.rawValue)
+                }
+            }
+        }
+        .animation(.easeInOut(duration: 0.4), value: immersive)
+        .alert("Atmosphere", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(model.errorMessage ?? "")
+        }
+    }
+}
+
+private struct NowPlayingBar: View {
+    @Environment(AppModel.self) private var model
+    let openPlayer: () -> Void
+
+    var body: some View {
+        HStack(spacing: 16) {
+            Button(action: openPlayer) {
+                SceneView(id: model.mix.visualID).frame(width: 64, height: 40).clipShape(.rect(cornerRadius: 6))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Open player")
+            PlayButton()
+            VStack(alignment: .leading) {
+                Text(model.mix.name).font(.headline).lineLimit(1)
+                Text(model.isPlaying ? "Playing" : "Paused").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            MasterVolume().frame(width: 180)
+            SleepTimerMenu()
+            Button("Immerse", systemImage: "arrow.up.left.and.arrow.down.right", action: openPlayer)
+        }
+        .padding(12)
+    }
+}
