@@ -75,8 +75,9 @@ struct DiscoverView: View {
     }
 
     @ViewBuilder private var highlights: some View {
-        // The featured card follows what is selected.
-        if let featured = Catalog.templates.first(where: { $0.visualID == model.visualID }) ?? Catalog.templates.first {
+        // The featured card follows what is selected, or matches its picture if that is one of the listener's mixes.
+        if let featured = Catalog.templates.first(where: { model.origin == .template($0.id) })
+            ?? Catalog.templates.first(where: { $0.visualID == model.visualID }) ?? Catalog.templates.first {
             hero(featured).id(featured.id).transition(.opacity)
         }
         if timeSuggestions || habitsOn {
@@ -89,7 +90,7 @@ struct DiscoverView: View {
                             Text(suggestion.reason).font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Button("Play", systemImage: "play.fill") { model.start(suggestion.origin) }
+                        PlayPauseButton(origin: suggestion.origin)
                     }
                     .padding(14)
                     .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 12))
@@ -103,7 +104,7 @@ struct DiscoverView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack {
                         ForEach(recent, id: \.self) { origin in
-                            Button(model.title(of: origin) ?? "", systemImage: "play.fill") { model.start(origin) }
+                            PlayPauseButton(origin: origin, title: model.title(of: origin))
                         }
                     }
                 }
@@ -119,7 +120,7 @@ struct DiscoverView: View {
                     Text("FEATURED").font(.caption.bold()).opacity(0.85).shadow(color: .black, radius: 3)
                     Text(template.name).font(.largeTitle.bold())
                     Text(template.summary)
-                    Button("Play", systemImage: "play.fill") { model.start(template) }
+                    PlayPauseButton(origin: .template(template.id))
                         .controlSize(.large)
                         .prominentGlassButton()
                 }
@@ -129,5 +130,18 @@ struct DiscoverView: View {
                 .background(LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .top, endPoint: .bottom))
             }
             .clipShape(.rect(cornerRadius: 16))
+    }
+}
+
+/// Plays a scene or mix, or pauses it while it plays. Named after it if `title` is given.
+private struct PlayPauseButton: View {
+    @Environment(AppModel.self) private var model
+    let origin: AppModel.Origin
+    var title: String?
+
+    var body: some View {
+        let playing = model.isPlaying(origin)
+        Button(title ?? (playing ? "Pause" : "Play"), systemImage: playing ? "pause.fill" : "play.fill") { model.choose(origin) }
+            .accessibilityLabel("\(playing ? "Pause" : "Play") \(title ?? model.title(of: origin) ?? "")")
     }
 }

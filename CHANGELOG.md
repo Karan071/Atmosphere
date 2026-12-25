@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Changes to a scene or mix are kept when you choose another, and marked "Edited"
+- Undo and redo for sounds, levels, pictures and scene changes
+- Clicking the scene that is playing pauses it
+- Start Listening on the welcome screen starts the sound
+- The Focus button is always in the player, and the first click starts the timer
+- Space plays or pauses in any Atmosphere window, except while typing
+- Clearer words: scenes come with the app, and mixes are your own
+
 ## 1.0.0
 
 First public release.

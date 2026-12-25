@@ -2,28 +2,31 @@ import SwiftUI
 import Charts
 import AtmosphereCore
 
-/// Starts and controls the Pomodoro timer. Hidden until it is switched on in Settings.
+/// Starts and controls the Pomodoro timer. The first click also switches the feature on.
 struct FocusMenu: View {
     @Environment(AppModel.self) private var model
     @AppStorage(SmartFeature.pomodoro.rawValue) private var isOn = false
 
     var body: some View {
-        if isOn {
+        if let timer = model.pomodoro {
             Menu {
-                if let timer = model.pomodoro {
-                    Section("\(timer.phase.rawValue) · Round \(timer.round) of \(timer.settings.rounds)") {
-                        Button(timer.isPaused ? "Resume Timer" : "Pause Timer") { model.togglePomodoroPause() }
-                        Button(timer.phase == .work ? "Skip to Break" : "Skip to Focus") { model.nextPomodoroPhase() }
-                        Button("Stop") { model.stopPomodoro() }
-                    }
-                } else {
-                    Button("Start \(model.pomodoroSettings.work)-Minute Focus") { model.startPomodoro() }
+                Section("\(timer.phase.rawValue) · Round \(timer.round) of \(timer.settings.rounds)") {
+                    Button(timer.isPaused ? "Resume Timer" : "Pause Timer") { model.togglePomodoroPause() }
+                    Button(timer.phase == .work ? "Skip to Break" : "Skip to Focus") { model.nextPomodoroPhase() }
+                    Button("Stop") { model.stopPomodoro() }
                 }
             } label: {
                 Label(title, systemImage: symbol).monospacedDigit()
             }
             .fixedSize()
             .help("Focus timer")
+        } else {
+            Button("Focus", systemImage: "timer") {
+                isOn = true
+                model.startPomodoro()
+            }
+            .fixedSize()
+            .help("Start a \(model.pomodoroSettings.work)-minute focus timer")
         }
     }
 
@@ -77,7 +80,7 @@ private struct TimerPane: View {
         Section {
             Toggle(isOn: $isOn) {
                 Text("Pomodoro timer")
-                Text("Alternates focus and breaks. Adds a Focus button to the player.")
+                Text("Alternates focus and breaks. The Focus button in the player also turns it on.")
             }
             if isOn { status }
         }
@@ -246,11 +249,11 @@ private struct SceneOptions<Tag: Hashable>: View {
 
     var body: some View {
         if !model.presets.isEmpty {
-            Section("My Atmospheres") {
+            Section("My Mixes") {
                 ForEach(model.presets) { Text($0.name).tag(tag(.preset($0.id))) }
             }
         }
-        Section("Templates") {
+        Section("Scenes") {
             ForEach(Catalog.templates) { Text($0.name).tag(tag(.template($0.id))) }
         }
     }

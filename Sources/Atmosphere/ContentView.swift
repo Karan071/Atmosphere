@@ -17,6 +17,7 @@ enum Destination: String, CaseIterable, Identifiable {
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.undoManager) private var undoManager
     @State private var destination: Destination = .discover
     @State private var immersive = false
     @AppStorage(WelcomeView.key) private var welcomeSeen = false
@@ -63,8 +64,12 @@ struct ContentView: View {
         .animation(.easeInOut(duration: 0.4), value: immersive)
         .tint(sceneTint(model.visualID))
         .sheet(isPresented: Binding(get: { !welcomeSeen }, set: { if !$0 { welcomeSeen = true } })) {
-            WelcomeView { welcomeSeen = true }
+            WelcomeView {
+                welcomeSeen = true
+                if !model.isPlaying { model.play() }
+            }
         }
+        .onChange(of: undoManager, initial: true) { model.undoManager = undoManager }
         .onOpenURL { url in
             guard url.isFileURL else { return }
             MixSharing.open([url], into: model)
@@ -81,11 +86,10 @@ struct ContentView: View {
 private struct NowPlayingBar: View {
     @Environment(AppModel.self) private var model
     let openPlayer: () -> Void
-    @AppStorage(SmartFeature.pomodoro.rawValue) private var focusOn = false
     @State private var width = 0.0
 
     var body: some View {
-        bar(compact: width < (focusOn ? 960 : 800))
+        bar(compact: width < (model.pomodoro == nil ? 900 : 960))
             .controlSize(.large)
             .padding(12)
             .glassPanel(cornerRadius: 22)
@@ -103,7 +107,7 @@ private struct NowPlayingBar: View {
             PlayButton()
             VStack(alignment: .leading) {
                 Text(model.mixName).font(.headline).lineLimit(1)
-                Text(model.isWaking ? "Fading in" : model.isPlaying ? "Playing" : "Paused").font(.caption).foregroundStyle(.secondary)
+                Text(model.status).font(.caption).foregroundStyle(.secondary)
             }
             .frame(minWidth: 110, alignment: .leading)
             Spacer(minLength: 0)

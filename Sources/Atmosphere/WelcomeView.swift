@@ -3,6 +3,7 @@ import SwiftUI
 /// Shown once on first launch, and again from Settings > General.
 struct WelcomeView: View {
     static let key = "welcomeSeen"
+    /// Closes the screen and starts the sound.
     let done: () -> Void
 
     var body: some View {
@@ -14,9 +15,9 @@ struct WelcomeView: View {
                 Text("Free and open source. No account needed.").foregroundStyle(.secondary)
             }
             VStack(alignment: .leading, spacing: 18) {
-                row("sparkles", "Pick a scene", "Discover has ready-made soundscapes. Click one to play it.")
-                row("slider.horizontal.3", "Make it yours", "Change each sound in Studio, then save the mix.")
-                row("timer", "Focus and rest", "Turn on Pomodoro and schedules in Settings > Focus.")
+                row("sparkles", "Pick a scene", "Click one in Discover to play it, and again to pause.")
+                row("slider.horizontal.3", "Make it yours", "Change each sound in Studio, then save it as your own mix.")
+                row("timer", "Focus and rest", "Click Focus in the player to start a timer.")
                 row("menubar.rectangle", "Keep it playing", "Close the window and use the menu bar icon.")
             }
             Button(action: done) { Text("Start Listening").frame(maxWidth: 220) }

@@ -23,7 +23,7 @@ struct StudioView: View {
             }
             Section {
                 if model.soundIDs.isEmpty {
-                    Text("Add a sound to start building your atmosphere.").foregroundStyle(.secondary)
+                    Text("Add a sound to start building your mix.").foregroundStyle(.secondary)
                 }
                 LayerRows()
             } header: {
@@ -52,19 +52,19 @@ struct StudioView: View {
         .formStyle(.grouped)
         .toolbar {
             Button("Import Audio", systemImage: "square.and.arrow.down") { importing = true }
-            if case .template = model.origin {
-                Button("Restore Defaults", systemImage: "arrow.counterclockwise") { model.restoreDefaults() }
+            if model.isEdited {
+                Button("Restore Original", systemImage: "arrow.counterclockwise") { model.restoreDefaults() }
+                if case .preset = model.origin {
+                    Button("Save Changes", systemImage: "checkmark") { model.saveChanges() }
+                }
             }
-            if case .preset = model.origin {
-                Button("Save Changes", systemImage: "checkmark") { model.saveChanges() }
-            }
-            Button("Save Preset", systemImage: "plus.square.on.square") {
+            Button("Save as New Mix", systemImage: "plus.square.on.square") {
                 name = "My \(model.mixName)"
                 naming = true
             }
             .disabled(model.soundIDs.isEmpty)
         }
-        .alert("Save Preset", isPresented: $naming) {
+        .alert("Save as New Mix", isPresented: $naming) {
             TextField("Name", text: $name)
             Button("Save") { model.savePreset(named: name) }
             Button("Cancel", role: .cancel) {}

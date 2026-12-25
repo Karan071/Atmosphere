@@ -14,7 +14,7 @@ import AtmosphereCore
             let panel = NSSavePanel()
             panel.allowedContentTypes = [type]
             panel.nameFieldStringValue = mix.name.replacingOccurrences(of: "/", with: "-")
-            panel.message = "Shares the sounds, levels and scene. Imported audio is left out."
+            panel.message = "Shares the sounds, levels and picture. Imported audio is left out."
             guard panel.runModal() == .OK, let url = panel.url else { return }
             try file.data().write(to: url, options: .atomic)
         } catch {
@@ -39,8 +39,8 @@ import AtmosphereCore
         guard !added.isEmpty else { return }
         let alert = NSAlert()
         alert.messageText = added.count == 1 ? "“\(added[0])” was added." : "\(added.count) mixes were added."
-        alert.informativeText = "Find it in Saved, under My Atmospheres."
-        if added.count > 1 { alert.informativeText = "Find them in Saved, under My Atmospheres." }
+        alert.informativeText = "Find it in Saved, under My Mixes."
+        if added.count > 1 { alert.informativeText = "Find them in Saved, under My Mixes." }
         alert.runModal()
     }
 

@@ -513,3 +513,116 @@ func recordingsLoopCleanly(id: String) {
     app.importSound(from: try file(44_100, 1, frames: 0))
     #expect(app.errorMessage != nil)
 }
+
+@Test @MainActor func editsAreKeptWhenAnotherSceneIsChosen() async throws {
+    let defaults = UserDefaults(suiteName: URL.temporaryDirectory.appending(path: "test-\(UUID().uuidString)").path)!
+    let container = try Store.container(inMemory: true)
+    let app = AppModel(container: container, engine: try AudioEngine(manualRendering: true), defaults: defaults)
+    let scene = AppModel.Origin.template(Catalog.templates[0].id), other = AppModel.Origin.template(Catalog.templates[1].id)
+    app.start(scene)
+    #expect(!app.isEdited)
+    var layer = app.layers[0]
+    layer.volume = 0.07
+    app.update(layer)
+    app.setVisual("ocean")
+    let edited = app.mix
+    #expect(app.isEdited)
+
+    app.start(scene)
+    #expect(app.mix == edited, "Playing the same scene again keeps the edits")
+    app.start(other)
+    #expect(!app.isEdited)
+    let again = AppModel(container: container, engine: try AudioEngine(manualRendering: true), defaults: defaults)
+    again.start(scene)
+    #expect(again.mix == edited, "Kept after quitting too")
+    app.start(scene)
+    #expect(app.mix == edited)
+    app.restoreDefaults()
+    #expect(!app.isEdited && app.layers == Catalog.templates[0].layers)
+    app.start(other)
+    app.start(scene)
+    #expect(!app.isEdited)
+
+    // Your own mixes: renamed while an edit is waiting, then saved.
+    app.savePreset(named: "Mine")
+    let mine = try #require(app.presets.first)
+    app.removeSound(app.layers[0].soundID)
+    app.start(other)
+    app.rename(mine, to: "Renamed")
+    app.start(mine)
+    #expect(app.isEdited && app.mixName == "Renamed")
+    app.saveChanges()
+    #expect(!app.isEdited)
+    await app.loading?.value
+}
+
+@Test @MainActor func clickingTheScenePlayingPausesIt() async throws {
+    let (app, _) = try model()
+    let scene = AppModel.Origin.template(Catalog.templates[2].id)
+    app.choose(scene)
+    #expect(app.isPlaying(scene))
+    app.choose(scene)
+    #expect(!app.isPlaying && app.origin == scene)
+    app.choose(scene)
+    #expect(app.isPlaying(scene))
+    app.choose(.template(Catalog.templates[3].id))
+    #expect(app.isPlaying && !app.isPlaying(scene))
+    await app.loading?.value
+}
+
+@Test @MainActor func undoAndRedo() async throws {
+    let (app, engine) = try model()
+    let undo = UndoManager()
+    undo.groupsByEvent = false
+    app.undoManager = undo
+    let first = Catalog.templates[0], before = first.layers
+    app.start(first)
+    #expect(!undo.canUndo, "Playing the current scene changes nothing")
+
+    app.removeSound(before[0].soundID)
+    #expect(undo.undoActionName.hasPrefix("Remove"))
+    undo.undo()
+    #expect(app.layers == before && !app.isEdited)
+    undo.redo()
+    #expect(app.layers.count == before.count - 1)
+    undo.undo()
+
+    var layer = app.layers[0]
+    for step in 1...20 {
+        layer.volume = Double(step) / 40
+        app.update(layer)
+    }
+    app.setMaster(0.22)
+    undo.undo()
+    #expect(app.layers == before, "A slider movement is one step")
+    #expect(app.masterVolume == 0.22, "The master volume is left alone")
+
+    app.removeSound(before[0].soundID)
+    let edited = app.mix
+    app.start(Catalog.templates[1])
+    undo.undo()
+    #expect(app.origin == .template(first.id) && app.mix == edited && app.isPlaying)
+    await app.loading?.value
+    #expect(engine.layerIDs == Set(edited.layers.map(\.soundID)))
+
+    // A mix deleted in the meantime comes back as sounds that belong to nothing, not as a crash.
+    app.savePreset(named: "Gone")
+    app.start(Catalog.templates[1])
+    app.delete(try #require(app.presets.first))
+    undo.undo()
+    #expect(app.origin == .custom && app.layers == edited.layers)
+}
+
+@Test @MainActor func editedDoesNotRedrawForEverySliderStep() throws {
+    let (app, _) = try model()
+    var layer = app.layers[0]
+    layer.volume = 0.01
+    app.update(layer)
+    nonisolated(unsafe) var changed = false
+    withObservationTracking { _ = app.isEdited } onChange: { changed = true }
+    for step in 2...10 {
+        layer.volume = Double(step) / 1000
+        app.update(layer)
+    }
+    #expect(app.isEdited && !changed)
+}

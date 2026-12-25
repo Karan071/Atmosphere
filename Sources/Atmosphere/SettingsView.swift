@@ -68,7 +68,7 @@ struct SettingsView: View {
 
             page("Visuals", "photo") {
                 Section {
-                    Toggle("Animate scenes", isOn: $animationsEnabled)
+                    Toggle("Animate pictures", isOn: $animationsEnabled)
                 } footer: {
                     note("Reduce Motion in System Settings always takes priority.")
                 }
@@ -94,7 +94,7 @@ struct SettingsView: View {
 
             page("Storage", "internaldrive") {
                 Section("Library") {
-                    LabeledContent("Saved presets", value: "\(model.presets.count)")
+                    LabeledContent("Saved mixes", value: "\(model.presets.count)")
                     LabeledContent("Imported sounds", value: "\(model.imports.count)")
                     LabeledContent("Location") {
                         Button("Show in Finder") { NSWorkspace.shared.open(Store.directory) }
@@ -110,14 +110,14 @@ struct SettingsView: View {
                 } header: {
                     Text("Share Mixes")
                 } footer: {
-                    note("Mix files hold sounds, levels and a scene. Imported audio is left out.")
+                    note("Mix files hold sounds, levels and a picture. Imported audio is left out.")
                 }
             }
 
             page("Privacy", "hand.raised") {
                 Section("Your Data") {
                     Text("Atmosphere has no accounts, analytics or network features.")
-                    Text("Your presets, schedules, listening stats and learned habits stay on this Mac.")
+                    Text("Your mixes, schedules, listening stats and learned habits stay on this Mac.")
                     Text("Imported audio is referenced where it is, never copied or uploaded.")
                 }
             }
