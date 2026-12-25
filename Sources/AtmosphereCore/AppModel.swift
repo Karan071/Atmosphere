@@ -51,6 +51,11 @@ public final class AppModel {
         mix = session?.mix ?? first?.mix ?? Mix(name: "Untitled", visualID: "abstract")
         origin = session?.origin ?? first.map { .template($0.id) } ?? .custom
         recents = session?.recents ?? []
+        // Lowers a level saved under the louder default, once. What the listener sets afterwards is kept.
+        if !defaults.bool(forKey: "quieterDefaultApplied") {
+            mix.masterVolume = min(mix.masterVolume, DefaultConfig.masterVolume)
+            defaults.set(true, forKey: "quieterDefaultApplied")
+        }
         reload()
     }
 

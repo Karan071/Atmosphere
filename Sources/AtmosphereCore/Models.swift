@@ -1,5 +1,11 @@
 import Foundation
 
+/// Starting levels for every scene, in one place.
+public enum DefaultConfig {
+    /// Half of the old 0.8, about 6 dB quieter. The balance between layers is unchanged.
+    public static let masterVolume = 0.4
+}
+
 public struct Layer: Codable, Hashable, Identifiable, Sendable {
     public var soundID: String
     public var volume: Double
@@ -25,7 +31,7 @@ public struct Mix: Codable, Hashable, Sendable {
     public var masterVolume: Double
     public var layers: [Layer]
 
-    public init(name: String, visualID: String, masterVolume: Double = 0.8, layers: [Layer] = []) {
+    public init(name: String, visualID: String, masterVolume: Double = DefaultConfig.masterVolume, layers: [Layer] = []) {
         self.name = name
         self.visualID = visualID
         self.masterVolume = masterVolume
@@ -39,10 +45,9 @@ public struct Template: Codable, Hashable, Identifiable, Sendable {
     public let category: String
     public let summary: String
     public let visualID: String
-    public let masterVolume: Double
     public let layers: [Layer]
 
-    public var mix: Mix { Mix(name: name, visualID: visualID, masterVolume: masterVolume, layers: layers) }
+    public var mix: Mix { Mix(name: name, visualID: visualID, layers: layers) }
 }
 
 public struct SoundInfo: Identifiable, Hashable, Sendable {

@@ -35,7 +35,7 @@ public final class AudioEngine {
     private var configurationObserver: NSObjectProtocol?
 
     public private(set) var isPlaying = false
-    public var masterVolume: Float = 0.8
+    public var masterVolume = Float(DefaultConfig.masterVolume)
     /// Extra attenuation used by the sleep timer.
     public var sleepGain: Float = 1
 
