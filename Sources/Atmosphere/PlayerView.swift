@@ -15,11 +15,21 @@ struct PlayerView: View {
                 .id(model.mix.visualID)
                 .transition(.opacity)
                 .ignoresSafeArea()
+            if TimerClock.isShown(for: model) {
+                GeometryReader { geometry in
+                    // Sits in the space above the controls, and stays when they fade away.
+                    let room = max(geometry.size.height - 215, 120)
+                    TimerClock(cardHeight: min(room * 0.5, geometry.size.width * 0.15, 240))
+                        .position(x: geometry.size.width / 2, y: room / 2 + 10)
+                }
+                .transition(.opacity)
+            }
             controls
                 .opacity(controlsVisible ? 1 : 0)
         }
         .animation(.easeInOut(duration: 1), value: model.mix.visualID)
         .animation(.easeInOut(duration: 0.3), value: controlsVisible)
+        .animation(.easeInOut(duration: 0.4), value: TimerClock.isShown(for: model))
         .onContinuousHover { phase in
             if case .active = phase { reveal() }
         }

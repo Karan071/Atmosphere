@@ -6,7 +6,7 @@ Create your own atmosphere. An offline ambient soundscape app for macOS 14 and l
 
 | Immersive player | Focus settings |
 |---|---|
-| ![Blossom Riverbank in the immersive player](docs/screenshots/player.jpg) | ![Pomodoro timer in Settings, with tabs for schedules and stats](docs/screenshots/focus.jpg) |
+| ![Flip clock counting down a focus round in the immersive player](docs/screenshots/player.jpg) | ![Pomodoro timer in Settings, with tabs for schedules and stats](docs/screenshots/focus.jpg) |
 
 ## Install
 
@@ -44,6 +44,8 @@ You need Xcode 26 or later, or open `Package.swift` in it. See [CONTRIBUTING.md]
   the sound, time-of-day suggestions, habit learning and a smart sleep timer
 - Optional focus tools, off by default, in Settings > Focus: a Pomodoro timer, schedules with a wake-up
   fade-in, and listening stats
+- A flip clock over the picture in the player while a focus or sleep timer runs, with its opacity in
+  Settings > Focus
 - Media keys, headphone buttons and Control Center, plus an optional Option-Command-P shortcut from any app
 - Search across scenes and sounds, and sorting by favorites or name
 - Mix sharing with small `.atmosphere` files

@@ -112,6 +112,16 @@ private struct TimerPane: View {
         }
         .disabled(!isOn)
         .opacity(isOn ? 1 : 0.5)
+
+        // Always available, because the sleep timer shows the clock too.
+        Section {
+            LabeledContent {
+                ClockOpacitySlider().frame(width: 220)
+            } label: {
+                Text("Flip clock opacity")
+                Text("Shown in the player while a timer runs.")
+            }
+        }
     }
 
     private var status: some View {

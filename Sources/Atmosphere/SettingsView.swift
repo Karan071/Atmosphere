@@ -129,7 +129,7 @@ struct SettingsView: View {
                 AboutSections()
             }
         }
-        .frame(width: 580, height: 500)
+        .frame(width: 580, height: 540)
     }
 
     /// Every tab shares one layout: grouped rows, starting at the top, with the same margins.
