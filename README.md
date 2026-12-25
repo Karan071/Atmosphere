@@ -35,6 +35,7 @@ You need Xcode 26 or later, or open `Package.swift` in it. See [CONTRIBUTING.md]
 ## What is in 1.0
 
 - 17 templates, five of them a sakura pack, defined in `Sources/AtmosphereCore/Resources/templates.json`
+- 14 real field recordings and 5 generated sounds, looped without an audible cut
 - Layered looping audio with per-layer volume, mute, fades and a peak limiter
 - Custom presets, favorites, recently played and local audio import
 - 16 photographic scenes with animated petals, rain, fire and water, and Reduce Motion support
@@ -48,7 +49,7 @@ Focus/Pomodoro is planned for 1.1.
 
 ## Layout
 
-- `Sources/AtmosphereCore`: models, synthesis, audio engine, persistence, app state
+- `Sources/AtmosphereCore`: models, sound library, synthesis, audio engine, persistence, app state
 - `Sources/Atmosphere`: SwiftUI and AppKit interface
 - `Tests`: unit tests, including offline audio rendering
 - `Assets`: the app icon, redrawn with `swift Scripts/make-icon.swift`
@@ -65,7 +66,7 @@ If you turn on habit learning, what it learns stays in the app's preferences on 
 
 ## License
 
-The source code, the synthesized sounds, the app icon and the template definitions are released
+The source code, the generated sounds, the app icons and the template definitions are released
 under the [MIT License](LICENSE). Copyright (c) 2026 Karan071.
 
 The MIT License does not cover the items below, which keep their own terms.
@@ -73,10 +74,38 @@ The MIT License does not cover the items below, which keep their own terms.
 | Material | Terms |
 |---|---|
 | 16 scene photographs and artwork | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), public domain dedication. Credits below. |
+| 14 sound recordings | CC0, Public Domain Mark or CC BY 4.0, as listed in the sound credits below. **Rain and Waves are CC BY 4.0: keep their credit if you reuse them.** |
 | Interface symbols (SF Symbols) | Supplied by macOS under Apple's [Xcode and Apple SDKs Agreement](https://developer.apple.com/support/terms/). They are not part of this repository. |
 
 The app has no third-party code dependencies. It links only Apple's system frameworks.
 The screenshots above show these photographs and Apple's interface elements.
+
+### Sound credits
+
+| Sound | Recorded by | License | Source |
+|---|---|---|---|
+| Rain | alex36917 * | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Freesound 524605](https://freesound.org/people/alex36917/sounds/524605/) |
+| Waves | Luftrum * | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Freesound 48412](https://freesound.org/people/Luftrum/sounds/48412/) |
+| Birds | kvgarlic * | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Freesound 156826](https://freesound.org/people/kvgarlic/sounds/156826/) |
+| Stream | gluckose * | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Freesound 333987](https://freesound.org/people/gluckose/sounds/333987/) |
+| Fireplace | inchadney | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Internet Archive](https://archive.org/details/FireFavorite) |
+| Thunder | Albert Murillo | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Internet Archive](https://archive.org/details/250677CroonerStorm) |
+| Light Rain | alas23/sala | [Public Domain Mark](https://creativecommons.org/publicdomain/mark/1.0/) | [Pakalniai, Lithuania](https://archive.org/details/aporee_15551_18103) |
+| Wind | Felix Blume | [Public Domain Mark](https://creativecommons.org/publicdomain/mark/1.0/) | [Tall Grass Prairie, Oklahoma](https://archive.org/details/aporee_38613_44126) |
+| Breeze | Yponomeutaneko ! | [Public Domain Mark](https://creativecommons.org/publicdomain/mark/1.0/) | [Trégastel, France](https://archive.org/details/aporee_45007_51137) |
+| Leaves | Yponomeutaneko ! | [Public Domain Mark](https://creativecommons.org/publicdomain/mark/1.0/) | [Ploumanach, France](https://archive.org/details/aporee_34703_39899) |
+| Seagulls | reghal.y | [Public Domain Mark](https://creativecommons.org/publicdomain/mark/1.0/) | [Montréal, Canada](https://archive.org/details/aporee_54263_62038) |
+| Crickets | Piotrek Zyla | [Public Domain Mark](https://creativecommons.org/publicdomain/mark/1.0/) | [Kraków, Poland](https://archive.org/details/aporee_51783_62256) |
+| Cafe | Sam Murray | [Public Domain Mark](https://creativecommons.org/publicdomain/mark/1.0/) | [Perth, Australia](https://archive.org/details/aporee_38746_44264) |
+| Train | Toby Cottrell | [Public Domain Mark](https://creativecommons.org/publicdomain/mark/1.0/) | [South Devon Railway, UK](https://archive.org/details/aporee_37970_43443) |
+
+**Changes made:** each recording was trimmed to 63 to 92 seconds, filtered to remove low rumble, levelled
+and converted to AAC. The app blends the end into the start so it loops.
+
+\* Looped version prepared by the [Blanket](https://github.com/rafaelmardojai/blanket) project; the rain, waves
+and birds were edited by Porrumentzio.
+
+Room Ambience, Cabin Hum, Brown Noise, Ambient Drone and Ambient Synth are generated by the app.
 
 ### Image credits
 

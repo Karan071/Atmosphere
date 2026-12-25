@@ -219,3 +219,28 @@ func everySoundIsAudibleBoundedAndSeamless(id: String) {
     model.forgetHabits()
     #expect(model.habits.isEmpty)
 }
+
+private let recorded = ["rain", "lightRain", "thunder", "wind", "breeze", "waves", "stream", "leaves", "birds",
+                        "seagulls", "crickets", "fireplace", "cafe", "train"]
+
+@Test(arguments: recorded)
+func recordingsLoopCleanly(id: String) {
+    #expect(SoundLibrary.url(for: id) != nil)
+    let loop = SoundLibrary.loop(for: id)
+    #expect(loop.count == 2)
+    for channel in loop {
+        #expect(channel.count > Int(55 * Synth.sampleRate))
+        var peak: Float = 0, largest: Float = 0, sum: Float = 0, previous = channel[0]
+        channel.withUnsafeBufferPointer { samples in
+            for s in samples {
+                peak = max(peak, abs(s))
+                largest = max(largest, abs(s - previous))
+                sum += s * s
+                previous = s
+            }
+        }
+        #expect(peak <= 0.91)
+        #expect((sum / Float(channel.count)).squareRoot() > 0.02)
+        #expect(abs(channel.first! - channel.last!) <= largest)
+    }
+}

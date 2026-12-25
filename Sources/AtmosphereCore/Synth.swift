@@ -1,6 +1,6 @@
 import Foundation
 
-/// Procedural, seamlessly looping stereo ambiences. No recordings are bundled.
+/// Procedural, seamlessly looping stereo ambiences, for sounds without a recording.
 public enum Synth {
     public static let sampleRate = 44_100.0
 
@@ -20,7 +20,7 @@ public enum Synth {
         id.utf8.reduce(1_469_598_103_934_665_603) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
     }
 
-    private static func loudness(_ id: String) -> Float {
+    static func loudness(_ id: String) -> Float {
         switch id {
         case "birds", "seagulls", "crickets": 0.06
         case "roomTone", "breeze": 0.08

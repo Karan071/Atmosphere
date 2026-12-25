@@ -181,7 +181,7 @@ public final class AppModel {
             await previous?.value
             let needed = mix.layers.filter { $0.enabled && Catalog.sound($0.soundID) != nil && cache[$0.soundID] == nil }
             for id in needed.map(\.soundID) {
-                cache[id] = await Task.detached(priority: .userInitiated) { Synth.loop(for: id) }.value
+                cache[id] = await Task.detached(priority: .userInitiated) { SoundLibrary.loop(for: id) }.value
             }
             apply()
         }

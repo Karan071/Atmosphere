@@ -3,7 +3,7 @@ import AppKit
 
 /// The icons the listener can pick. Each is drawn in code and has a light and a dark version.
 enum AppIconStyle: String, CaseIterable, Identifiable {
-    case sunset, sakura, moonlight, rain
+    case sunset, sakura, waveform, headphones
 
     var id: Self { self }
     var name: String { rawValue.capitalized }
@@ -198,29 +198,40 @@ private struct IconPainter {
             }
             petal(at: CGPoint(x: 215, y: 235), angle: -0.9, length: 110, pick(0xf0749c, 0xff9dbd))
             petal(at: CGPoint(x: 800, y: 780), angle: 2.2, length: 90, pick(0xf0749c, 0xff9dbd))
-        case .moonlight:
-            sky(dark ? [color(0x04061a), color(0x101a44), color(0x2b3a6e)] : [color(0x9db8ef), color(0xc9d6f7), color(0xf1ecff)])
-            glow(CGPoint(x: 560, y: 620), 380, color(0xdfe6ff, dark ? 0.4 : 0.9))
-            circle(560, 620, 165, pick(0xffffff, 0xf4f1e4))
-            circle(640, 675, 145, pick(0xb6c8f3, 0x141f4b))
-            for (x, y, r) in [(230.0, 790.0, 9.0), (340, 680, 6), (300, 860, 5), (770, 500, 7), (820, 800, 6), (200, 560, 5)] {
-                circle(x, y, r, pick(0x5668a8, 0xffffff))
+        case .waveform:
+            sky(dark ? [color(0x0b1030), color(0x1c1a55), color(0x3a2a78)] : [color(0xf2f0ff), color(0xdfe4ff), color(0xc7d2ff)])
+            glow(CGPoint(x: 512, y: 512), 420, color(dark ? 0x7a5cff : 0xffffff, dark ? 0.45 : 0.9))
+            // Rounded bars of a sound wave, shading from violet to teal.
+            let heights: [CGFloat] = [130, 270, 420, 560, 360, 250, 120]
+            let tints: [(UInt32, UInt32)] = [(0x7b4fe0, 0xc49bff), (0x6a58e8, 0xab9fff), (0x4d68ee, 0x8ab0ff),
+                                             (0x3480e8, 0x72c4ff), (0x1f97d4, 0x66d8f5), (0x17a8b8, 0x63e6dc), (0x17b39c, 0x6df0c4)]
+            for (i, height) in heights.enumerated() {
+                let bar = CGRect(x: 512 - 290 + CGFloat(i) * 88, y: 512 - height / 2, width: 52, height: height)
+                c.addPath(CGPath(roundedRect: bar, cornerWidth: 26, cornerHeight: 26, transform: nil))
+                c.setFillColor(pick(tints[i].0, tints[i].1))
+                c.fillPath()
             }
-            hill([(100, 360), (300, 510), (470, 350), (640, 470), (780, 380), (924, 450)], pick(0x7d8fc7, 0x1a2552))
-            hill([(100, 300), (240, 290), (420, 370), (610, 260), (770, 320), (924, 270)], pick(0x4b5c99, 0x0a0f2a))
-        case .rain:
-            sky(dark ? [color(0x0a1626), color(0x17324a), color(0x245064)] : [color(0xdbeaf3), color(0xb4d3e4), color(0x86b4cc)])
-            let cloud = pick(0xffffff, 0x8fa9bd)
-            for (x, y, r) in [(380.0, 620.0, 110.0), (520, 680, 150), (660, 620, 112)] { circle(x, y, r, cloud) }
-            c.addPath(CGPath(roundedRect: CGRect(x: 270, y: 510, width: 500, height: 170), cornerWidth: 85, cornerHeight: 85, transform: nil))
-            c.setFillColor(cloud)
-            c.fillPath()
+        case .headphones:
+            sky(dark ? [color(0x10252b), color(0x123c44), color(0x1d5a5c)] : [color(0xfff6ea), color(0xffe3c2), color(0xffcb9a)])
+            glow(CGPoint(x: 512, y: 480), 400, color(dark ? 0x5fe0c8 : 0xffffff, dark ? 0.3 : 0.85))
+            let ink = pick(0x3b2a4a, 0xf4f1e4)
+            c.setStrokeColor(ink)
+            c.setLineWidth(56)
             c.setLineCap(.round)
-            c.setLineWidth(34)
-            c.setStrokeColor(pick(0x2f6f96, 0x9fdcff))
-            for (x, y) in [(360.0, 440.0), (500, 440), (640, 440), (430, 300), (570, 300), (710, 300)] {
-                c.move(to: CGPoint(x: x, y: y))
-                c.addLine(to: CGPoint(x: x - 34, y: y - 82))
+            c.addArc(center: CGPoint(x: 512, y: 490), radius: 245, startAngle: 0, endAngle: .pi, clockwise: false)
+            c.strokePath()
+            for x in [222.0, 682.0] {
+                c.addPath(CGPath(roundedRect: CGRect(x: x, y: 290, width: 120, height: 250), cornerWidth: 58, cornerHeight: 58, transform: nil))
+            }
+            c.setFillColor(ink)
+            c.fillPath()
+            // A small wave between the ear cups: what you are listening to.
+            c.setStrokeColor(pick(0xe0734a, 0x6df0c4))
+            c.setLineWidth(30)
+            for (i, height) in [70.0, 160, 230, 160, 70].enumerated() {
+                let x = 512 - 116 + Double(i) * 58
+                c.move(to: CGPoint(x: x, y: 415 - height / 2))
+                c.addLine(to: CGPoint(x: x, y: 415 + height / 2))
             }
             c.strokePath()
         }

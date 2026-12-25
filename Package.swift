@@ -9,7 +9,7 @@ let package = Package(
         .library(name: "AtmosphereCore", targets: ["AtmosphereCore"]),
     ],
     targets: [
-        .target(name: "AtmosphereCore", resources: [.copy("Resources/templates.json"), .copy("Resources/Scenes")]),
+        .target(name: "AtmosphereCore", resources: [.copy("Resources/templates.json"), .copy("Resources/Scenes"), .copy("Resources/Sounds")]),
         .executableTarget(
             name: "Atmosphere", dependencies: ["AtmosphereCore"],
             // SwiftPM stamps the binary with the deployment target as its SDK version, and macOS then

@@ -14,7 +14,8 @@ You need a Mac with Xcode 26 or later. No Apple Developer account or certificate
 
 - No accounts, network code, analytics or paid services.
 - No third-party dependencies without discussing them in an issue first.
-- Sounds and art are made in code, or are CC0 files with a row in [ASSETS.md](ASSETS.md).
+- Sounds and art are made in code, or are CC0, public domain or CC BY files credited in
+  [ASSETS.md](ASSETS.md) and the README.
 - A feature that changes how the app behaves gets a switch in Settings, off by default.
 - Logic that can be tested goes in `Sources/AtmosphereCore`, with a test.
 - macOS 14 stays the minimum. Guard newer APIs with `if #available`.

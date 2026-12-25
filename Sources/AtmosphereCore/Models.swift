@@ -86,19 +86,21 @@ public enum Catalog {
         ("sakuraPrint", "Lantern Hanami", "Sakura"),
     ].map { SceneInfo(id: $0.0, name: $0.1, category: $0.2) }
 
-    /// The photograph behind a scene. Looked up like `templates.json` below.
+    /// Where bundled files live: Contents/Resources in the packaged app, the module bundle in `swift run` and tests.
+    /// `Bundle.module` stops the app if its bundle is missing, as it is in the packaged app, so never use it as a
+    /// fallback for a single file.
+    static let resources: Bundle =
+        Bundle.main.url(forResource: "templates", withExtension: "json") != nil ? .main : .module
+
+    /// The photograph behind a scene.
     public static func sceneURL(_ id: String) -> URL? {
-        Bundle.main.url(forResource: id, withExtension: "jpg", subdirectory: "Scenes")
-            ?? Bundle.module.url(forResource: id, withExtension: "jpg", subdirectory: "Scenes")
+        resources.url(forResource: id, withExtension: "jpg", subdirectory: "Scenes")
     }
 
     public static func sound(_ id: String) -> SoundInfo? { sounds.first { $0.id == id } }
 
     public static let templates: [Template] = {
-        // The packaged app keeps resources in Contents/Resources; `swift run` and tests use the module bundle.
-        let url = Bundle.main.url(forResource: "templates", withExtension: "json")
-            ?? Bundle.module.url(forResource: "templates", withExtension: "json")
-        guard let url, let data = try? Data(contentsOf: url),
+        guard let url = resources.url(forResource: "templates", withExtension: "json"), let data = try? Data(contentsOf: url),
               let templates = try? JSONDecoder().decode([Template].self, from: data)
         else { return [] }
         return templates
