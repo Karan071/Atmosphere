@@ -2,6 +2,12 @@ import SwiftUI
 import UniformTypeIdentifiers
 import AtmosphereCore
 
+/// Apart from the page, so that moving one slider does not rebuild the page and its menus.
+private struct LayerRows: View {
+    @Environment(AppModel.self) private var model
+    var body: some View { ForEach(model.layers) { LayerRow(layer: $0) } }
+}
+
 struct StudioView: View {
     @Environment(AppModel.self) private var model
     @State private var naming = false
@@ -16,13 +22,13 @@ struct StudioView: View {
                 Text("Master Volume")
             }
             Section {
-                if model.mix.layers.isEmpty {
+                if model.soundIDs.isEmpty {
                     Text("Add a sound to start building your atmosphere.").foregroundStyle(.secondary)
                 }
-                ForEach(model.mix.layers) { LayerRow(layer: $0) }
+                LayerRows()
             } header: {
                 HStack {
-                    Text("Layers · \(model.mix.name)")
+                    Text("Layers · \(model.mixName)")
                     Spacer()
                     addMenu
                 }
@@ -53,10 +59,10 @@ struct StudioView: View {
                 Button("Save Changes", systemImage: "checkmark") { model.saveChanges() }
             }
             Button("Save Preset", systemImage: "plus.square.on.square") {
-                name = "My \(model.mix.name)"
+                name = "My \(model.mixName)"
                 naming = true
             }
-            .disabled(model.mix.layers.isEmpty)
+            .disabled(model.soundIDs.isEmpty)
         }
         .alert("Save Preset", isPresented: $naming) {
             TextField("Name", text: $name)
@@ -70,7 +76,7 @@ struct StudioView: View {
     }
 
     private var addMenu: some View {
-        let used = Set(model.mix.layers.map(\.soundID))
+        let used = Set(model.soundIDs)
         return Menu("Add Sound", systemImage: "plus") {
             ForEach(Catalog.sounds.filter { !used.contains($0.id) }) { sound in
                 Button(sound.name, systemImage: sound.symbol) { model.addSound(sound.id) }

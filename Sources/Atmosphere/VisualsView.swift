@@ -61,7 +61,7 @@ struct VisualsView: View {
     }
 
     private func card(_ scene: SceneInfo) -> some View {
-        let selected = model.mix.visualID == scene.id
+        let selected = model.visualID == scene.id
         return VStack(alignment: .leading, spacing: 6) {
             Button { model.setVisual(scene.id) } label: {
                 SceneView(id: scene.id, animated: hovered == scene.id)

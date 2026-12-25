@@ -61,7 +61,7 @@ struct ContentView: View {
             }
         }
         .animation(.easeInOut(duration: 0.4), value: immersive)
-        .tint(sceneTint(model.mix.visualID))
+        .tint(sceneTint(model.visualID))
         .sheet(isPresented: Binding(get: { !welcomeSeen }, set: { if !$0 { welcomeSeen = true } })) {
             WelcomeView { welcomeSeen = true }
         }
@@ -81,28 +81,28 @@ struct ContentView: View {
 private struct NowPlayingBar: View {
     @Environment(AppModel.self) private var model
     let openPlayer: () -> Void
+    @AppStorage(SmartFeature.pomodoro.rawValue) private var focusOn = false
+    @State private var width = 0.0
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            bar(compact: false)
-            bar(compact: true)
-        }
-        .controlSize(.large)
-        .padding(12)
-        .glassPanel(cornerRadius: 22)
-        .padding(12)
+        bar(compact: width < (focusOn ? 960 : 800))
+            .controlSize(.large)
+            .padding(12)
+            .glassPanel(cornerRadius: 22)
+            .padding(12)
+            .readWidth($width)
     }
 
     private func bar(compact: Bool) -> some View {
         HStack(spacing: compact ? 10 : 16) {
             Button(action: openPlayer) {
-                SceneView(id: model.mix.visualID).frame(width: 64, height: 40).clipShape(.rect(cornerRadius: 6))
+                SceneView(id: model.visualID).frame(width: 64, height: 40).clipShape(.rect(cornerRadius: 6))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Open player")
             PlayButton()
             VStack(alignment: .leading) {
-                Text(model.mix.name).font(.headline).lineLimit(1)
+                Text(model.mixName).font(.headline).lineLimit(1)
                 Text(model.isWaking ? "Fading in" : model.isPlaying ? "Playing" : "Paused").font(.caption).foregroundStyle(.secondary)
             }
             .frame(minWidth: 110, alignment: .leading)

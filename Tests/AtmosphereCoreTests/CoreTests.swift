@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import Observation
 import AVFoundation
 @testable import AtmosphereCore
 
@@ -184,11 +185,40 @@ func everySoundIsAudibleBoundedAndSeamless(id: String) {
 
 @Test func visualsFollowTheSound() {
     var mix = Mix(name: "x", visualID: "rainWindow", layers: [Layer(soundID: "rain", volume: 1)])
-    let loud = SceneResponse(mix: mix)
+    let loud = SceneResponse(layers: mix.layers)
     mix.layers[0].muted = true
     #expect(loud.rain > 1)
-    #expect(SceneResponse(mix: mix).rain < 0.5)
+    #expect(SceneResponse(layers: mix.layers).rain < 0.5)
     #expect(loud.fire == 1)
+}
+
+/// A view that shows the scene must not redraw for each step of a slider, or dragging one freezes the window.
+@Test @MainActor func levelsDoNotRedrawTheScene() throws {
+    final class Flag: @unchecked Sendable { var raised = false }
+    let (app, _) = try model()
+    app.start(Catalog.templates[0])
+    let scene = Flag(), volume = Flag()
+    withObservationTracking { _ = (app.mixName, app.visualID, app.soundIDs, app.isPlaying) } onChange: { scene.raised = true }
+    withObservationTracking { _ = app.masterVolume } onChange: { volume.raised = true }
+    app.setMaster(0.123)
+    var layer = app.mix.layers[0]
+    layer.volume = 0.321
+    app.update(layer)
+    #expect(volume.raised)
+    #expect(!scene.raised)
+    #expect(app.mix.masterVolume == 0.123)
+    #expect(app.mix.layers[0].volume == 0.321)
+    app.removeSound(layer.soundID)
+    #expect(scene.raised)
+}
+
+@Test @MainActor func everySoundInAMixLoads() async throws {
+    let (app, engine) = try model()
+    let template = try #require(Catalog.templates.max { $0.layers.count < $1.layers.count })
+    app.start(template)
+    await app.loading?.value
+    #expect(engine.layerIDs == Set(template.layers.filter(\.enabled).map(\.soundID)))
+    #expect(engine.isPlaying)
 }
 
 @Test @MainActor func habitsRememberLevelsAndFavorites() throws {

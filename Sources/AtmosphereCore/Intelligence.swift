@@ -71,9 +71,9 @@ public struct SceneResponse: Equatable, Sendable {
 
     public init() {}
 
-    public init(mix: Mix) {
+    public init(layers all: [Layer]) {
         func strength(_ ids: Set<String>) -> Double {
-            let layers = mix.layers.filter { ids.contains($0.soundID) }
+            let layers = all.filter { ids.contains($0.soundID) }
             guard !layers.isEmpty else { return 1 }
             let loudest = layers.map { $0.enabled ? $0.effectiveVolume : 0 }.max() ?? 0
             return 0.3 + 1.4 * loudest

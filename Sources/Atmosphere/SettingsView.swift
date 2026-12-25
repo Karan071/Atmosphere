@@ -25,7 +25,8 @@ struct SettingsView: View {
         TabView(selection: $tab) {
             page("General", "gear") {
                 Section("Startup") {
-                    Toggle("Open Atmosphere at login", isOn: Binding(get: { launchAtLogin }, set: setLaunchAtLogin))
+                    // A closure, not a bare function reference: that crashes the Swift 6.3 compiler GitHub uses.
+                    Toggle("Open Atmosphere at login", isOn: Binding(get: { launchAtLogin }, set: { setLaunchAtLogin($0) }))
                     Toggle("Resume playback when the app opens", isOn: $resumeOnLaunch)
                 }
                 Section("Menu Bar") {
@@ -101,7 +102,7 @@ struct SettingsView: View {
                 }
                 Section {
                     LabeledContent("Current mix") {
-                        Button("Export…") { MixSharing.export(model.mix) }.disabled(model.mix.layers.isEmpty)
+                        Button("Export…") { MixSharing.export(model.mix) }.disabled(model.soundIDs.isEmpty)
                     }
                     LabeledContent("A shared mix") {
                         Button("Import…") { MixSharing.chooseImport(into: model) }

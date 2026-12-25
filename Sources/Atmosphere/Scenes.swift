@@ -10,24 +10,32 @@ struct SceneView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("animationsEnabled") private var animationsEnabled = true
     @State private var visible = true
+    @State private var photo: ScenePhoto?
     @Environment(AppModel.self) private var model: AppModel?
     @AppStorage(SmartFeature.reactiveVisuals.rawValue) private var reactive = false
 
     /// Only the scene that is playing follows the sound; other thumbnails stay as designed.
     private var response: SceneResponse {
-        guard reactive, let model, model.mix.visualID == id else { return SceneResponse() }
-        return SceneResponse(mix: model.mix)
+        guard reactive, let model, model.visualID == id else { return SceneResponse() }
+        return SceneResponse(layers: model.layers)
     }
 
     var body: some View {
         GeometryReader { geometry in
-            if animated && animationsEnabled && !reduceMotion {
-                TimelineView(.animation(minimumInterval: 1 / 30, paused: !visible)) { timeline in
-                    frame(geometry.size, time: timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600))
+            let large = geometry.size.width > 420
+            Group {
+                if animated && animationsEnabled && !reduceMotion {
+                    TimelineView(.animation(minimumInterval: 1 / 30, paused: !visible)) { timeline in
+                        frame(geometry.size, time: timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600))
+                    }
+                    .background(WindowVisibility(visible: $visible))
+                } else {
+                    frame(geometry.size, time: nil)
                 }
-                .background(WindowVisibility(visible: $visible))
-            } else {
-                frame(geometry.size, time: nil)
+            }
+            .task(id: ScenePhoto.Key(id: id, large: large)) {
+                let loaded = await SceneImages.load(id, large: large)
+                if !Task.isCancelled { photo = loaded }
             }
         }
         .clipped()
@@ -36,9 +44,15 @@ struct SceneView: View {
         .accessibilityHidden(true)
     }
 
+    /// The right photograph if it is ready, or the other size of it until then.
+    private func image(large: Bool) -> NSImage? {
+        if let photo, photo.key == ScenePhoto.Key(id: id, large: large) { return photo.image }
+        return SceneImages.cached(id, large: large) ?? SceneImages.cached(id, large: !large)
+    }
+
     @ViewBuilder private func frame(_ size: CGSize, time: Double?) -> some View {
         let response = response
-        if let image = SceneImages.image(id, large: size.width > 420), size.width > 0, size.height > 0 {
+        if let image = image(large: size.width > 420), size.width > 0, size.height > 0 {
             let scale = max(size.width / image.size.width, size.height / image.size.height)
             let fill = CGSize(width: image.size.width * scale, height: image.size.height * scale)
             let t = time ?? 7
@@ -85,21 +99,52 @@ struct SceneView: View {
     ]
 }
 
-/// Decodes each photograph once per size.
-@MainActor enum SceneImages {
-    private static let cache = NSCache<NSString, NSImage>()
+struct ScenePhoto {
+    struct Key: Hashable {
+        let id: String
+        let large: Bool
+    }
+    let key: Key
+    let image: NSImage
+}
 
-    static func image(_ id: String, large: Bool) -> NSImage? {
-        let key = "\(id)-\(large)" as NSString
-        if let image = cache.object(forKey: key) { return image }
-        let options = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+/// Decodes photographs away from the main thread, so no screen waits for one.
+@MainActor enum SceneImages {
+    private static var small: [String: NSImage] = [:]
+    /// Full-window pictures take about 17 MB each, so only the latest few are kept.
+    private static var large: [(id: String, image: NSImage)] = []
+    private static var loading: [ScenePhoto.Key: Task<CGImage?, Never>] = [:]
+
+    static func cached(_ id: String, large isLarge: Bool) -> NSImage? {
+        isLarge ? large.first { $0.id == id }?.image : small[id]
+    }
+
+    static func load(_ id: String, large isLarge: Bool, priority: TaskPriority = .userInitiated) async -> ScenePhoto? {
+        let key = ScenePhoto.Key(id: id, large: isLarge)
+        if let image = cached(id, large: isLarge) { return ScenePhoto(key: key, image: image) }
+        let task = loading[key] ?? Task.detached(priority: priority) { decode(id, large: isLarge) }
+        loading[key] = task
+        let decoded = await task.value
+        loading[key] = nil
+        // Another caller may have stored it while this one waited.
+        if let image = cached(id, large: isLarge) { return ScenePhoto(key: key, image: image) }
+        guard let decoded else { return nil }
+        let image = NSImage(cgImage: decoded, size: CGSize(width: decoded.width, height: decoded.height))
+        if isLarge { large = Array(([(id, image)] + large).prefix(3)) } else { small[id] = image }
+        return ScenePhoto(key: key, image: image)
+    }
+
+    /// Prepares every card's picture after launch, one at a time, so grids open complete.
+    static func warmUp() async {
+        for scene in Catalog.scenes { _ = await load(scene.id, large: false, priority: .utility) }
+    }
+
+    private nonisolated static func decode(_ id: String, large: Bool) -> CGImage? {
+        let options = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceShouldCacheImmediately: true,
                        kCGImageSourceThumbnailMaxPixelSize: large ? 2560 : 900] as CFDictionary
         guard let url = Catalog.sceneURL(Catalog.scenes.contains { $0.id == id } ? id : "abstract"),
-              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let decoded = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
-        let image = NSImage(cgImage: decoded, size: CGSize(width: decoded.width, height: decoded.height))
-        cache.setObject(image, forKey: key)
-        return image
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options)
     }
 }
 

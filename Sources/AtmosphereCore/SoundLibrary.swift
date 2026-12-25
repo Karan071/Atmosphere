@@ -1,5 +1,10 @@
 import AVFoundation
 
+/// A loop ready to play. Nothing writes to the buffer once it is made, so it can cross threads.
+struct LoadedLoop: @unchecked Sendable {
+    let buffer: AVAudioPCMBuffer
+}
+
 /// Where a built-in sound comes from: a field recording if one is bundled, otherwise `Synth`.
 public enum SoundLibrary {
     /// Seconds over which a recording's end is blended into its start.
@@ -12,6 +17,11 @@ public enum SoundLibrary {
     /// Two channels of samples whose end flows into their start.
     public static func loop(for id: String) -> [[Float]] {
         url(for: id).flatMap { recording($0, loudness: Synth.loudness(id)) } ?? Synth.loop(for: id)
+    }
+
+    /// The same loop, ready to play.
+    static func loaded(_ id: String) -> LoadedLoop? {
+        (try? AudioEngine.buffer(from: loop(for: id))).map(LoadedLoop.init)
     }
 
     private static func recording(_ url: URL, loudness target: Float) -> [[Float]]? {

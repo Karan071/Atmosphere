@@ -18,7 +18,23 @@ public final class AppModel {
         var recents: [Origin]
     }
 
-    public private(set) var mix: Mix
+    /// The parts of the mix, observed one by one: a view that shows the scene must not redraw for every step of a
+    /// volume slider. Views should read these, and use `mix` only in actions.
+    public private(set) var mixName: String
+    public private(set) var visualID: String
+    public private(set) var masterVolume: Double
+    public private(set) var layers: [Layer] { didSet { updateSoundIDs() } }
+    /// Which sounds are in the mix, in order. Unlike `layers`, unchanged by levels.
+    public private(set) var soundIDs: [String] = []
+    public private(set) var mix: Mix {
+        get { Mix(name: mixName, visualID: visualID, masterVolume: masterVolume, layers: layers) }
+        set {
+            if mixName != newValue.name { mixName = newValue.name }
+            if visualID != newValue.visualID { visualID = newValue.visualID }
+            if masterVolume != newValue.masterVolume { masterVolume = newValue.masterVolume }
+            if layers != newValue.layers { layers = newValue.layers }
+        }
+    }
     public private(set) var origin: Origin
     public private(set) var isPlaying = false
     public private(set) var presets: [PresetRecord] = []
@@ -50,9 +66,10 @@ public final class AppModel {
     @ObservationIgnored private let context: ModelContext
     @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private var cache: [String: [[Float]]] = [:]
+    @ObservationIgnored private var cache: [String: LoadedLoop] = [:]
     @ObservationIgnored private var ticker: Timer?
     @ObservationIgnored private var lastTick = Date.now
+    @ObservationIgnored private var tickInterval = 0.0
     @ObservationIgnored private var clock: Timer?
     @ObservationIgnored private var lastClock = Date.now
     @ObservationIgnored private var rise: Rise?
@@ -70,7 +87,7 @@ public final class AppModel {
         context = container.mainContext
         let session = defaults.data(forKey: "session").flatMap { try? JSONDecoder().decode(Session.self, from: $0) }
         let first = Catalog.templates.first
-        mix = session?.mix ?? first?.mix ?? Mix(name: "Untitled", visualID: "abstract")
+        var mix = session?.mix ?? first?.mix ?? Mix(name: "Untitled", visualID: "abstract")
         origin = session?.origin ?? first.map { .template($0.id) } ?? .custom
         recents = session?.recents ?? []
         func stored<Value: Decodable>(_ key: String) -> Value? {
@@ -85,6 +102,11 @@ public final class AppModel {
             mix.masterVolume = min(mix.masterVolume, DefaultConfig.masterVolume)
             defaults.set(true, forKey: "quieterDefaultApplied")
         }
+        mixName = mix.name
+        visualID = mix.visualID
+        masterVolume = mix.masterVolume
+        layers = mix.layers
+        soundIDs = mix.layers.map(\.soundID)
         reload()
         updateClock()
     }
@@ -183,35 +205,35 @@ public final class AppModel {
     // MARK: Mixing
 
     public func setMaster(_ volume: Double) {
-        mix.masterVolume = volume
+        masterVolume = volume
         engine.masterVolume = Float(volume)
         startTicking()
         persist()
     }
 
     public func setVisual(_ id: String) {
-        mix.visualID = id
+        visualID = id
         persist()
     }
 
     public func addSound(_ id: String) {
-        if let index = mix.layers.firstIndex(where: { $0.soundID == id }) {
-            mix.layers[index].enabled = true
+        if let index = layers.firstIndex(where: { $0.soundID == id }) {
+            layers[index].enabled = true
         } else {
-            mix.layers.append(Layer(soundID: id))
+            layers.append(Layer(soundID: id))
         }
         sync()
     }
 
     public func removeSound(_ id: String) {
-        mix.layers.removeAll { $0.soundID == id }
+        layers.removeAll { $0.soundID == id }
         sync()
     }
 
     public func update(_ layer: Layer) {
-        guard let index = mix.layers.firstIndex(where: { $0.soundID == layer.soundID }) else { return }
-        let toggled = mix.layers[index].enabled != layer.enabled
-        mix.layers[index] = layer
+        guard let index = layers.firstIndex(where: { $0.soundID == layer.soundID }) else { return }
+        let toggled = layers[index].enabled != layer.enabled
+        layers[index] = layer
         if toggled {
             sync()
         } else {
@@ -233,7 +255,12 @@ public final class AppModel {
         return SoundInfo(id: soundID, name: name, symbol: "music.note")
     }
 
-    /// Makes the engine match `mix`, synthesizing any built-in sound off the main thread first.
+    private func updateSoundIDs() {
+        let ids = layers.map(\.soundID)
+        if ids != soundIDs { soundIDs = ids }
+    }
+
+    /// Makes the engine match `mix`. Built-in sounds load together, off the main thread, and each joins when ready.
     private func sync() {
         persist()
         engine.masterVolume = Float(mix.masterVolume)
@@ -241,10 +268,20 @@ public final class AppModel {
         loading = Task {
             await previous?.value
             let needed = mix.layers.filter { $0.enabled && Catalog.sound($0.soundID) != nil && cache[$0.soundID] == nil }
-            for id in needed.map(\.soundID) {
-                cache[id] = await Task.detached(priority: .userInitiated) { SoundLibrary.loop(for: id) }.value
+            // Wakes while the sounds load, and is waited for before anything else touches the engine.
+            let waking = isPlaying ? Task { await engine.wake() } : nil
+            await withTaskGroup(of: (String, LoadedLoop?).self) { group in
+                for id in needed.map(\.soundID) {
+                    group.addTask(priority: .userInitiated) { (id, SoundLibrary.loaded(id)) }
+                }
+                for await (id, loop) in group {
+                    cache[id] = loop
+                    await waking?.value
+                    apply()
+                }
             }
-            apply()
+            await waking?.value
+            if needed.isEmpty { apply() }
         }
     }
 
@@ -256,8 +293,8 @@ public final class AppModel {
             let volume = Float(layer.effectiveVolume)
             if engine.contains(layer.soundID) {
                 engine.setVolume(volume, for: layer.soundID)
-            } else if let samples = cache[layer.soundID] {
-                do { try engine.add(layer.soundID, source: .samples(samples), volume: volume) }
+            } else if let loop = cache[layer.soundID] {
+                do { try engine.add(layer.soundID, source: .buffer(loop.buffer), volume: volume) }
                 catch { failed.insert(layer.soundID) }
             } else if let url = imports.first(where: { $0.id == layer.soundID })?.url {
                 do { try engine.add(layer.soundID, source: .file(url), volume: volume) }
@@ -489,18 +526,29 @@ public final class AppModel {
         }
     }
 
-    private func startTicking() {
-        guard ticker == nil else { return }
-        lastTick = .now
-        let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+    /// Nothing is fading or drifting, so there is no need to wake the Mac 30 times a second.
+    private var isSteady: Bool {
+        engine.isSteady && rise == nil && !isOn(.livingMix)
+            && (sleepTimer == nil || engine.sleepGain == 1 && !isOn(.sleepWindDown))
+    }
+
+    /// Runs `tick` smoothly while levels move, and twice a second once they are steady.
+    private func startTicking(every interval: Double = 1.0 / 30) {
+        guard ticker == nil || interval != tickInterval else { return }
+        if ticker == nil { lastTick = .now }
+        ticker?.invalidate()
+        tickInterval = interval
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 let now = Date.now
                 let elapsed = min(now.timeIntervalSince(self.lastTick), 0.1)
                 self.lastTick = now
                 self.tick(now: now, elapsed: elapsed)
+                if self.ticker != nil { self.startTicking(every: self.isSteady ? 0.5 : 1.0 / 30) }
             }
         }
+        timer.tolerance = interval / 10
         RunLoop.main.add(timer, forMode: .common)
         ticker = timer
     }
@@ -530,7 +578,7 @@ public final class AppModel {
         context.insert(record)
         save()
         origin = .preset(record.id)
-        mix.name = record.name
+        mixName = record.name
         persist()
     }
 
@@ -545,7 +593,7 @@ public final class AppModel {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed != preset.name else { return }
         preset.name = unique(trimmed)
-        if origin == .preset(preset.id) { mix.name = preset.name }
+        if origin == .preset(preset.id) { mixName = preset.name }
         save()
         persist()
     }

@@ -25,7 +25,7 @@ import AtmosphereCore
 
     private func observe() {
         withObservationTracking {
-            _ = (model?.isPlaying, model?.mix.name, model?.mix.visualID)
+            _ = (model?.isPlaying, model?.mixName, model?.visualID)
         } onChange: {
             // Fires just before the change, so read the new values on the next turn.
             Task { @MainActor in
@@ -69,12 +69,17 @@ import AtmosphereCore
             return
         }
         var info: [String: Any] = [
-            MPMediaItemPropertyTitle: model.mix.name,
+            MPMediaItemPropertyTitle: model.mixName,
             MPMediaItemPropertyArtist: "Atmosphere",
             MPNowPlayingInfoPropertyIsLiveStream: true,
             MPNowPlayingInfoPropertyPlaybackRate: model.isPlaying ? 1.0 : 0.0,
         ]
-        if let image = SceneImages.image(model.mix.visualID, large: false)?.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+        let scene = model.visualID
+        if SceneImages.cached(scene, large: false) == nil {
+            // Comes back with the picture once it is decoded.
+            Task { if await SceneImages.load(scene, large: false) != nil, model.visualID == scene { update() } }
+        }
+        if let image = SceneImages.cached(scene, large: false)?.cgImage(forProposedRect: nil, context: nil, hints: nil) {
             info[MPMediaItemPropertyArtwork] = Self.artwork(image)
         }
         center.nowPlayingInfo = info

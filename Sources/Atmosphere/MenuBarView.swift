@@ -1,6 +1,11 @@
 import SwiftUI
 import AtmosphereCore
 
+private struct EnabledLayers: View {
+    @Environment(AppModel.self) private var model
+    var body: some View { ForEach(model.layers.filter(\.enabled)) { LayerRow(layer: $0, compact: true) } }
+}
+
 struct MenuBarView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
@@ -9,9 +14,9 @@ struct MenuBarView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                SceneView(id: model.mix.visualID).frame(width: 56, height: 40).clipShape(.rect(cornerRadius: 6))
+                SceneView(id: model.visualID).frame(width: 56, height: 40).clipShape(.rect(cornerRadius: 6))
                 VStack(alignment: .leading) {
-                    Text(model.mix.name).font(.headline).lineLimit(1)
+                    Text(model.mixName).font(.headline).lineLimit(1)
                     Text(model.isWaking ? "Fading in" : model.isPlaying ? "Playing" : "Paused").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -31,7 +36,7 @@ struct MenuBarView: View {
             }
             DisclosureGroup("Sounds and Sleep Timer", isExpanded: $expanded) {
                 VStack(alignment: .leading, spacing: 8) {
-                    ForEach(model.mix.layers.filter(\.enabled)) { LayerRow(layer: $0, compact: true) }
+                    EnabledLayers()
                     SleepTimerMenu()
                 }
                 .padding(.top, 8)

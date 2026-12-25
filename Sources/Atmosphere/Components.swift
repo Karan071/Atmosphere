@@ -23,7 +23,7 @@ struct MasterVolume: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "speaker.fill").foregroundStyle(.secondary)
-            Slider(value: Binding(get: { model.mix.masterVolume }, set: { model.setMaster($0) }), in: 0...1)
+            Slider(value: Binding(get: { model.masterVolume }, set: { model.setMaster($0) }), in: 0...1)
                 .labelsHidden()
                 .accessibilityLabel("Master volume")
             Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary)
@@ -192,6 +192,13 @@ extension View {
         } else {
             background(.ultraThinMaterial, in: .rect(cornerRadius: cornerRadius))
         }
+    }
+
+    /// Keeps `width` at the width this view is given. Bars use it to pick their compact form; `ViewThatFits` would
+    /// build and measure both forms again on every layout.
+    func readWidth(_ width: Binding<Double>) -> some View {
+        frame(maxWidth: .infinity)
+            .onGeometryChange(for: Double.self) { $0.size.width } action: { width.wrappedValue = $0 }
     }
 
     /// Shows just the symbol when space is short. The title stays for VoiceOver.

@@ -35,16 +35,10 @@ struct DiscoverView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 if !searching { highlights }
-                ViewThatFits(in: .horizontal) {
-                    HStack {
-                        categoryPicker
-                        Spacer()
-                        sortPicker
-                    }
-                    VStack(alignment: .leading) {
-                        categoryPicker
-                        sortPicker
-                    }
+                HStack {
+                    categoryPicker
+                    Spacer()
+                    sortPicker
                 }
                 if results.isEmpty {
                     ContentUnavailableView {
@@ -82,7 +76,7 @@ struct DiscoverView: View {
 
     @ViewBuilder private var highlights: some View {
         // The featured card follows what is selected.
-        if let featured = Catalog.templates.first(where: { $0.visualID == model.mix.visualID }) ?? Catalog.templates.first {
+        if let featured = Catalog.templates.first(where: { $0.visualID == model.visualID }) ?? Catalog.templates.first {
             hero(featured).id(featured.id).transition(.opacity)
         }
         if timeSuggestions || habitsOn {

@@ -8,11 +8,13 @@ struct PlayerView: View {
     @State private var controlsVisible = true
     @State private var hideTask: Task<Void, Never>?
     @State private var overControls = false
+    @AppStorage(SmartFeature.pomodoro.rawValue) private var focusOn = false
+    @State private var width = 0.0
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            SceneView(id: model.mix.visualID, animated: true)
-                .id(model.mix.visualID)
+            SceneView(id: model.visualID, animated: true)
+                .id(model.visualID)
                 .transition(.opacity)
                 .ignoresSafeArea()
             if TimerClock.isShown(for: model) {
@@ -27,13 +29,14 @@ struct PlayerView: View {
             controls
                 .opacity(controlsVisible ? 1 : 0)
         }
-        .animation(.easeInOut(duration: 1), value: model.mix.visualID)
+        .animation(.easeInOut(duration: 1), value: model.visualID)
         .animation(.easeInOut(duration: 0.3), value: controlsVisible)
         .animation(.easeInOut(duration: 0.4), value: TimerClock.isShown(for: model))
         .onContinuousHover { phase in
             if case .active = phase { reveal() }
         }
         .onTapGesture { reveal() }
+        .readWidth($width)
         .onAppear { reveal() }
         .onDisappear { hideTask?.cancel() }
     }
@@ -42,19 +45,16 @@ struct PlayerView: View {
         if case .template(let id) = model.origin, let template = Catalog.templates.first(where: { $0.id == id }) {
             return template.summary
         }
-        return model.mix.layers.map { model.info(for: $0.soundID).name }.joined(separator: " · ")
+        return model.soundIDs.map { model.info(for: $0).name }.joined(separator: " · ")
     }
 
     private var controls: some View {
         VStack(spacing: 14) {
             VStack(spacing: 4) {
-                Text(model.mix.name).font(.largeTitle.bold())
+                Text(model.mixName).font(.largeTitle.bold())
                 Text(summary).foregroundStyle(.secondary)
             }
-            ViewThatFits(in: .horizontal) {
-                buttons(compact: false)
-                buttons(compact: true)
-            }
+            buttons(compact: width < (focusOn ? 1200 : 1040))
         }
         .padding(20)
         .controlSize(.large)

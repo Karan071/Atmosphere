@@ -9,6 +9,8 @@ import AudioToolbox
 public final class AudioEngine {
     public enum Source {
         case samples([[Float]])
+        /// Used as it is, not copied. Must be in the format `buffer(from:)` makes.
+        case buffer(AVAudioPCMBuffer)
         case file(URL)
     }
 
@@ -28,7 +30,8 @@ public final class AudioEngine {
     private let limiter = AVAudioUnitEffect(audioComponentDescription: AudioComponentDescription(
         componentType: kAudioUnitType_Effect, componentSubType: kAudioUnitSubType_PeakLimiter,
         componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0, componentFlagsMask: 0))
-    private let format = AVAudioFormat(standardFormatWithSampleRate: Synth.sampleRate, channels: 2)!
+    private nonisolated static let format = AVAudioFormat(standardFormatWithSampleRate: Synth.sampleRate, channels: 2)!
+    private var format: AVAudioFormat { Self.format }
     private let manual: Bool
     private var voices: [String: Voice] = [:]
     private var transportGain: Float = 0
@@ -78,7 +81,10 @@ public final class AudioEngine {
         let nodeFormat: AVAudioFormat
         switch source {
         case .samples(let channels):
-            voice.buffer = try makeBuffer(channels)
+            voice.buffer = try Self.buffer(from: channels)
+            nodeFormat = format
+        case .buffer(let buffer):
+            voice.buffer = buffer
             nodeFormat = format
         case .file(let url):
             let file = try AVAudioFile(forReading: url)
@@ -113,6 +119,23 @@ public final class AudioEngine {
         }
     }
 
+    /// AVAudioEngine locks internally, so starting it from another thread is safe.
+    private struct Starter: @unchecked Sendable {
+        let engine: AVAudioEngine
+        func start() {
+            engine.prepare()
+            try? engine.start()
+        }
+    }
+
+    /// Wakes the audio hardware away from the main thread, which can take a third of a second.
+    /// A failure is left for `play()` to report.
+    func wake() async {
+        guard !engine.isRunning else { return }
+        let starter = Starter(engine: engine)
+        await Task.detached(priority: .userInitiated) { starter.start() }.value
+    }
+
     public func play() throws {
         if !engine.isRunning {
             engine.prepare()
@@ -129,6 +152,11 @@ public final class AudioEngine {
         !isPlaying && transportGain == 0 && !engine.isRunning
     }
 
+    /// True while playing with every level where it should be.
+    var isSteady: Bool {
+        isPlaying && transportGain == 1 && voices.values.allSatisfy { !$0.removing && $0.gain == $0.target }
+    }
+
     public func advance(by dt: Double) {
         let step = Float(dt / 0.6)
         func approach(_ value: Float, _ target: Float) -> Float {
@@ -137,10 +165,11 @@ public final class AudioEngine {
         transportGain = approach(transportGain, isPlaying ? 1 : 0)
         for (id, voice) in voices {
             voice.gain = approach(voice.gain, voice.target)
-            voice.node.volume = voice.gain
+            if voice.node.volume != voice.gain { voice.node.volume = voice.gain }
             if voice.removing && voice.gain == 0 { detach(id) }
         }
-        bus.outputVolume = transportGain * masterVolume * sleepGain * wakeGain
+        let output = transportGain * masterVolume * sleepGain * wakeGain
+        if bus.outputVolume != output { bus.outputVolume = output }
         if !isPlaying && transportGain == 0 && engine.isRunning { engine.pause() }
     }
 
@@ -156,7 +185,7 @@ public final class AudioEngine {
         return out
     }
 
-    private func makeBuffer(_ channels: [[Float]]) throws -> AVAudioPCMBuffer {
+    nonisolated static func buffer(from channels: [[Float]]) throws -> AVAudioPCMBuffer {
         let frames = channels.first?.count ?? 0
         guard frames > 0, let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)) else {
             throw CocoaError(.fileReadCorruptFile)

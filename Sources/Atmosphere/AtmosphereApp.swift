@@ -39,6 +39,7 @@ struct AtmosphereApp: App {
             DispatchQueue.main.async {
                 NowPlaying.shared.start(model)
                 GlobalShortcut.shared.start(model)
+                Task { await SceneImages.warmUp() }
             }
         } catch {
             fatalError("Atmosphere could not start: \(error)")
@@ -59,7 +60,7 @@ struct AtmosphereApp: App {
             CommandGroup(replacing: .importExport) {
                 Button("Import Mix…") { MixSharing.chooseImport(into: model) }
                 Button("Export Current Mix…") { MixSharing.export(model.mix) }
-                    .disabled(model.mix.layers.isEmpty)
+                    .disabled(model.soundIDs.isEmpty)
             }
             CommandMenu("Playback") {
                 Button(model.isPlaying ? "Pause" : "Play") { model.togglePlay() }
