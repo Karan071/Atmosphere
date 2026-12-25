@@ -3,6 +3,10 @@ import SwiftData
 import AtmosphereCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        AppIconController.shared.start()
+    }
+
     // Audio keeps playing from the menu bar after the window closes.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }

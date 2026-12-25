@@ -26,6 +26,7 @@ Or open `Package.swift` in Xcode.
 - 16 photographic scenes with animated petals, rain, fire and water, and Reduce Motion support
 - Liquid Glass controls on macOS 26 and later
 - Immersive player, menu bar player and sleep timer
+- Four app icons with light and dark versions, chosen in Settings > Icon
 - Optional smart features, off by default, in Settings > Intelligence: living mix, visuals that follow
   the sound, time-of-day suggestions, habit learning and a smart sleep timer
 

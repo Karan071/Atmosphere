@@ -2,7 +2,7 @@ import SwiftUI
 import AtmosphereCore
 
 enum Destination: String, CaseIterable, Identifiable {
-    case discover = "Discover", studio = "Studio", visuals = "Visuals", saved = "Saved"
+    case discover = "Discover", studio = "Studio", visuals = "Visuals", saved = "Saved", about = "About"
     var id: Self { self }
     var symbol: String {
         switch self {
@@ -10,6 +10,7 @@ enum Destination: String, CaseIterable, Identifiable {
         case .studio: "slider.horizontal.3"
         case .visuals: "photo.on.rectangle"
         case .saved: "heart"
+        case .about: "info.circle"
         }
     }
 }
@@ -46,6 +47,7 @@ struct ContentView: View {
                         case .studio: StudioView()
                         case .visuals: VisualsView()
                         case .saved: SavedView()
+                        case .about: Form { AboutSections() }.formStyle(.grouped)
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
