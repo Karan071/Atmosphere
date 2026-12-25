@@ -12,10 +12,11 @@ Or open `Package.swift` in Xcode.
 
 ## What is in 1.0
 
-- 12 templates, defined in `Sources/AtmosphereCore/Resources/templates.json`
+- 17 templates, five of them a sakura pack, defined in `Sources/AtmosphereCore/Resources/templates.json`
 - Layered looping audio with per-layer volume, mute, fades and a peak limiter
 - Custom presets, favorites, recently played and local audio import
-- 11 native scenes, still or animated, with Reduce Motion support
+- 16 photographic scenes with animated petals, rain, fire and water, and Reduce Motion support
+- Liquid Glass controls on macOS 26 and later
 - Immersive player, menu bar player and sleep timer
 
 Focus/Pomodoro is planned for 1.1.

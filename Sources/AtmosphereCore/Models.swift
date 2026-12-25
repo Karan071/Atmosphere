@@ -74,9 +74,18 @@ public enum Catalog {
         ("meadow", "Summer Dusk", "Forests"), ("ocean", "Open Ocean", "Oceans"),
         ("rainWindow", "Rain at Night", "Rain"), ("nightSky", "Starfield", "Night Skies"),
         ("cabin", "Fireside Cabin", "Cozy Interiors"), ("library", "Rainy Library", "Cozy Interiors"),
-        ("cafe", "Lantern Cafe", "Cozy Interiors"), ("train", "Night Train", "Cozy Interiors"),
+        ("cafe", "Brick Cafe", "Cozy Interiors"), ("train", "Window Seat", "Cozy Interiors"),
         ("abstract", "Aurora Drift", "Abstract"),
+        ("sakuraBloom", "Sakura Canopy", "Sakura"), ("sakuraPark", "Blossom Riverbank", "Sakura"),
+        ("sakuraKyoto", "Spring Mountain", "Sakura"), ("sakuraNight", "Night Blossom", "Sakura"),
+        ("sakuraPrint", "Lantern Hanami", "Sakura"),
     ].map { SceneInfo(id: $0.0, name: $0.1, category: $0.2) }
+
+    /// The photograph behind a scene. Looked up like `templates.json` below.
+    public static func sceneURL(_ id: String) -> URL? {
+        Bundle.main.url(forResource: id, withExtension: "jpg", subdirectory: "Scenes")
+            ?? Bundle.module.url(forResource: id, withExtension: "jpg", subdirectory: "Scenes")
+    }
 
     public static func sound(_ id: String) -> SoundInfo? { sounds.first { $0.id == id } }
 

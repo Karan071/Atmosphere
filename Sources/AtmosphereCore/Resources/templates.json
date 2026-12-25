@@ -286,5 +286,145 @@
         "muted": false
       }
     ]
+  },
+  {
+    "id": "hanami-afternoon",
+    "name": "Hanami Afternoon",
+    "category": "Sakura",
+    "summary": "Petals falling through a full canopy, birdsong and a light breeze.",
+    "visualID": "sakuraBloom",
+    "masterVolume": 0.8,
+    "layers": [
+      {
+        "soundID": "birds",
+        "volume": 0.45,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "breeze",
+        "volume": 0.5,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "leaves",
+        "volume": 0.3,
+        "enabled": true,
+        "muted": false
+      }
+    ]
+  },
+  {
+    "id": "blossom-riverbank",
+    "name": "Blossom Riverbank",
+    "category": "Sakura",
+    "summary": "Slow water beneath a long row of cherry trees.",
+    "visualID": "sakuraPark",
+    "masterVolume": 0.8,
+    "layers": [
+      {
+        "soundID": "stream",
+        "volume": 0.55,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "birds",
+        "volume": 0.3,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "breeze",
+        "volume": 0.35,
+        "enabled": true,
+        "muted": false
+      }
+    ]
+  },
+  {
+    "id": "spring-mountain",
+    "name": "Spring Mountain",
+    "category": "Sakura",
+    "summary": "A wide river, open wind and blossoms below the hills.",
+    "visualID": "sakuraKyoto",
+    "masterVolume": 0.8,
+    "layers": [
+      {
+        "soundID": "stream",
+        "volume": 0.45,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "wind",
+        "volume": 0.25,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "birds",
+        "volume": 0.3,
+        "enabled": true,
+        "muted": false
+      }
+    ]
+  },
+  {
+    "id": "night-blossom",
+    "name": "Night Blossom",
+    "category": "Sakura",
+    "summary": "Soft rain on lit streets and pink trees after dark.",
+    "visualID": "sakuraNight",
+    "masterVolume": 0.8,
+    "layers": [
+      {
+        "soundID": "lightRain",
+        "volume": 0.55,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "synthPad",
+        "volume": 0.3,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "roomTone",
+        "volume": 0.2,
+        "enabled": true,
+        "muted": false
+      }
+    ]
+  },
+  {
+    "id": "lantern-hanami",
+    "name": "Lantern Hanami",
+    "category": "Sakura",
+    "summary": "Torchlight, night insects and a quiet drone, after an old print.",
+    "visualID": "sakuraPrint",
+    "masterVolume": 0.8,
+    "layers": [
+      {
+        "soundID": "crickets",
+        "volume": 0.4,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "drone",
+        "volume": 0.3,
+        "enabled": true,
+        "muted": false
+      },
+      {
+        "soundID": "fireplace",
+        "volume": 0.25,
+        "enabled": true,
+        "muted": false
+      }
+    ]
   }
 ]

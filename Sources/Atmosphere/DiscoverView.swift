@@ -12,7 +12,10 @@ struct DiscoverView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                if let featured = Catalog.templates.first { hero(featured) }
+                // The featured card follows what is selected.
+                if let featured = Catalog.templates.first(where: { $0.visualID == model.mix.visualID }) ?? Catalog.templates.first {
+                    hero(featured).id(featured.id).transition(.opacity)
+                }
                 let recent = model.recents.filter { model.title(of: $0) != nil }
                 if !recent.isEmpty {
                     VStack(alignment: .leading) {
@@ -37,19 +40,21 @@ struct DiscoverView: View {
                 }
             }
             .padding(24)
+            .animation(.spring(duration: 0.45), value: category)
         }
     }
 
     private func hero(_ template: Template) -> some View {
         SceneView(id: template.visualID, animated: true)
-            .frame(height: 220)
+            .frame(height: 280)
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("FEATURED").font(.caption.bold()).foregroundStyle(.secondary)
                     Text(template.name).font(.largeTitle.bold())
                     Text(template.summary)
                     Button("Play", systemImage: "play.fill") { model.start(template) }
-                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .prominentGlassButton()
                 }
                 .foregroundStyle(.white)
                 .padding(20)

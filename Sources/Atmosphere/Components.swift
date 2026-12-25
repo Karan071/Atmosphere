@@ -9,6 +9,7 @@ struct PlayButton: View {
         Button { model.togglePlay() } label: {
             Image(systemName: model.isPlaying ? "pause.circle.fill" : "play.circle.fill")
                 .resizable().frame(width: size, height: size)
+                .contentTransition(.symbolEffect(.replace))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
@@ -122,21 +123,26 @@ struct MixCard<Actions: View>: View {
     let origin: AppModel.Origin
     let play: () -> Void
     @ViewBuilder var actions: Actions
+    @State private var hovering = false
 
     var body: some View {
         let current = model.origin == origin && model.isPlaying
         VStack(alignment: .leading, spacing: 8) {
             Button(action: play) {
-                SceneView(id: mix.visualID)
+                SceneView(id: mix.visualID, animated: hovering || current)
                     .aspectRatio(1.6, contentMode: .fit)
                     .overlay(alignment: .bottomTrailing) {
                         Image(systemName: current ? "speaker.wave.2.circle.fill" : "play.circle.fill")
                             .font(.system(size: 30)).foregroundStyle(.white).shadow(radius: 4).padding(10)
+                            .contentTransition(.symbolEffect(.replace))
+                            .scaleEffect(hovering ? 1.15 : 1)
                     }
                     .clipShape(.rect(cornerRadius: 12))
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(current ? Color.accentColor : .clear, lineWidth: 3))
             }
             .buttonStyle(.plain)
+            .contentShape(.rect(cornerRadius: 12))
+            .hoverLift($hovering)
             .accessibilityLabel("Play \(mix.name)")
             .accessibilityValue(current ? "Playing" : "")
             HStack(alignment: .firstTextBaseline) {
@@ -177,3 +183,44 @@ struct TemplateCard: View {
 }
 
 let cardColumns = [GridItem(.adaptive(minimum: 230), spacing: 20, alignment: .top)]
+
+extension View {
+    /// Liquid Glass on macOS 26 and later, a translucent material before that.
+    @ViewBuilder func glassPanel(cornerRadius: CGFloat) -> some View {
+        if #available(macOS 26, *) {
+            glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
+        } else {
+            background(.ultraThinMaterial, in: .rect(cornerRadius: cornerRadius))
+        }
+    }
+
+    @ViewBuilder func prominentGlassButton() -> some View {
+        if #available(macOS 26, *) {
+            buttonStyle(.glassProminent)
+        } else {
+            buttonStyle(.borderedProminent)
+        }
+    }
+}
+
+private struct HoverLift: ViewModifier {
+    @Binding var hovering: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(hovering && !reduceMotion ? 1.03 : 1)
+            .shadow(color: .black.opacity(hovering ? 0.45 : 0), radius: 14, y: 8)
+            .animation(.spring(duration: 0.35, bounce: 0.3), value: hovering)
+            .onHover { hovering = $0 }
+    }
+}
+
+extension View {
+    func hoverLift(_ hovering: Binding<Bool>) -> some View { modifier(HoverLift(hovering: hovering)) }
+}
+
+/// Sakura scenes turn the controls pink.
+func sceneTint(_ visualID: String) -> Color? {
+    visualID.hasPrefix("sakura") ? Color(.sRGB, red: 0.95, green: 0.45, blue: 0.64) : nil
+}

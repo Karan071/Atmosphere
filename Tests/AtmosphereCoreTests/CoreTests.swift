@@ -23,8 +23,9 @@ private func tone(_ amplitude: Float, frames: Int = 44_100) -> [[Float]] {
 }
 
 @Test func templatesAreCompleteAndValid() {
-    #expect(Catalog.templates.count == 12)
+    #expect(Catalog.templates.count == 17)
     let scenes = Set(Catalog.scenes.map(\.id))
+    for scene in scenes { #expect(Catalog.sceneURL(scene) != nil) }
     for template in Catalog.templates {
         #expect(scenes.contains(template.visualID))
         #expect(template.layers.count >= 2)

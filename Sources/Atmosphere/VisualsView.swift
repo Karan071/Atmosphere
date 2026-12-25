@@ -7,6 +7,7 @@ struct VisualsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var category = "All"
     @State private var preview: SceneInfo?
+    @State private var hovered: String?
 
     private var categories: [String] {
         ["All"] + Catalog.scenes.map(\.category).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
@@ -39,6 +40,7 @@ struct VisualsView: View {
                 }
             }
             .padding(24)
+            .animation(.spring(duration: 0.45), value: category)
         }
         .sheet(item: $preview) { scene in
             VStack(spacing: 12) {
@@ -62,12 +64,14 @@ struct VisualsView: View {
         let selected = model.mix.visualID == scene.id
         return VStack(alignment: .leading, spacing: 6) {
             Button { model.setVisual(scene.id) } label: {
-                SceneView(id: scene.id)
+                SceneView(id: scene.id, animated: hovered == scene.id)
                     .aspectRatio(1.6, contentMode: .fit)
                     .clipShape(.rect(cornerRadius: 12))
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(selected ? Color.accentColor : .clear, lineWidth: 3))
             }
             .buttonStyle(.plain)
+            .contentShape(.rect(cornerRadius: 12))
+            .hoverLift(Binding(get: { hovered == scene.id }, set: { hovered = $0 ? scene.id : nil }))
             .accessibilityLabel("Use \(scene.name)")
             .accessibilityAddTraits(selected ? .isSelected : [])
             HStack {

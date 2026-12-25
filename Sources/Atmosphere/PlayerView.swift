@@ -62,7 +62,8 @@ struct PlayerView: View {
             }
         }
         .padding(20)
-        .background(.ultraThinMaterial, in: .rect(cornerRadius: 18))
+        .controlSize(.large)
+        .glassPanel(cornerRadius: 26)
         .padding(28)
         .onHover { overControls = $0 }
     }

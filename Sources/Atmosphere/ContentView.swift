@@ -34,17 +34,17 @@ struct ContentView: View {
                     }
                     .navigationSplitViewColumnWidth(190)
                 } detail: {
-                    VStack(spacing: 0) {
-                        Group {
-                            switch destination {
-                            case .discover: DiscoverView()
-                            case .studio: StudioView()
-                            case .visuals: VisualsView()
-                            case .saved: SavedView()
-                            }
+                    Group {
+                        switch destination {
+                        case .discover: DiscoverView()
+                        case .studio: StudioView()
+                        case .visuals: VisualsView()
+                        case .saved: SavedView()
                         }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        Divider()
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // Content scrolls underneath the floating bar.
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
                         NowPlayingBar { immersive = true }
                     }
                     .navigationTitle(destination.rawValue)
@@ -52,6 +52,7 @@ struct ContentView: View {
             }
         }
         .animation(.easeInOut(duration: 0.4), value: immersive)
+        .tint(sceneTint(model.mix.visualID))
         .alert("Atmosphere", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") {}
         } message: {
@@ -81,6 +82,9 @@ private struct NowPlayingBar: View {
             SleepTimerMenu()
             Button("Immerse", systemImage: "arrow.up.left.and.arrow.down.right", action: openPlayer)
         }
+        .controlSize(.large)
+        .padding(12)
+        .glassPanel(cornerRadius: 22)
         .padding(12)
     }
 }
