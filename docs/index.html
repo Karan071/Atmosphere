@@ -2,240 +2,211 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atmosphere for Mac</title>
-<meta name="description" content="A free, open-source Mac app that plays real field recordings behind moving scenes. Works offline, with no account.">
+<meta name="description" content="A free, open-source Mac app that plays the sound of real places behind moving scenes. Works offline, with no account.">
 <meta property="og:title" content="Atmosphere for Mac">
-<meta property="og:description" content="Real recordings of surf, rain, fire and birdsong behind a scene that moves. Free and open source.">
+<meta property="og:description" content="The sound of real places, behind scenes that move. Free and open source.">
 <meta property="og:image" content="https://karan071.github.io/Atmosphere/screenshots/discover.jpg">
-<meta name="theme-color" content="#e2662f">
+<meta name="theme-color" content="#1b1416">
 <link rel="icon" href="site/icon.png">
-<link rel="preload" href="site/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  @font-face { font-family: "Familjen Grotesk"; src: url(site/familjen-grotesk.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
-  :root {
-    --ink: #210d14; --dusk: #ee7f43; --petal: #f8cfda; --sky: #a5d2f7; --night: #11123a; --white: #fffdfb;
-    --edge: clamp(20px, 4vw, 64px); --dock: clamp(112px, 15vh, 156px);
-  }
+  :root { --ink: #231a1c; --soft: #6b5f62; --line: #e6e0e0; --paper: #fff; --edge: clamp(20px, 3.4vw, 56px); }
   * { box-sizing: border-box; margin: 0; min-width: 0; }
-  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
-  body { background: var(--petal); color: var(--ink); font: 500 19px/1.45 "Familjen Grotesk", system-ui, sans-serif; overflow-x: clip; }
-  img { display: block; max-width: 100%; }
-  a { color: inherit; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
-  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
-  :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
-  h1, h2 { font-weight: 600; letter-spacing: -.045em; line-height: .9; text-wrap: balance; }
+  html, body { height: 100%; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { background: #1b1416; color: #fff; font: 400 16px/1.5 -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  img { display: block; max-width: 100%; height: auto; }
+  a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+  button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; text-align: left; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 5px; border-radius: 4px; }
 
-  /* One day: each hour is a full photograph, and its words sit in the picture's own empty space */
-  .day { position: relative; }
-  .hour { position: relative; min-height: max(100svh, 660px); padding: 104px var(--edge) calc(var(--dock) + 28px); display: flex; flex-direction: column; overflow: hidden; background: var(--tone); color: var(--on); }
-  .hour > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--at); }
-  .hour > div { position: relative; }
-  .hour h1 { font-size: clamp(64px, 11.6vw, 220px); }
-  .hour h2 { font-size: clamp(52px, 8.2vw, 148px); }
-  .hour p { margin-top: clamp(18px, 2.2vw, 30px); max-width: 34ch; font-size: clamp(19px, 1.6vw, 24px); line-height: 1.35; }
-  .hour h1 + p { color: var(--white); }
-  .low { margin-top: auto; }
-  .hour .wide p { max-width: 52ch; margin-top: 16px; }
-  .right { margin-left: auto; width: min(100%, 60vw); }
-  @media (min-width: 900px) and (min-height: 680px) { .hour { position: sticky; top: 0; height: 100svh; } }
+  /* The place fills the window. The canvas moves it; the photograph alone is the fallback. */
+  .place, .place * { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .place::after { content: ""; position: fixed; inset: 0; height: 100%; background: linear-gradient(rgb(20 12 14 / .34), transparent 16%), linear-gradient(transparent 38%, rgb(20 12 14 / .66)), radial-gradient(ellipse 52% 78% at 0 74%, rgb(20 12 14 / .58), transparent); }
+  .page { position: relative; min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; padding: 0 max(var(--edge), env(safe-area-inset-right)) 0 max(var(--edge), env(safe-area-inset-left)); }
+  header { padding-top: 26px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; text-shadow: 0 0 18px rgb(20 12 14 / .5); }
 
-  header { position: absolute; z-index: 3; inset: 0 0 auto; padding: 26px var(--edge); display: flex; gap: 28px; align-items: center; color: var(--ink); font-size: 18px; font-weight: 600; }
-  header span { margin-right: auto; font-size: 22px; letter-spacing: -.02em; }
-  header a { padding: 10px 0; text-decoration: none; }
-  header a:hover { text-decoration: underline; }
-  .go { display: inline-flex; align-items: center; min-height: 58px; padding: 0 30px; border-radius: 999px; background: var(--ink); color: var(--white); font-size: 20px; font-weight: 600; text-decoration: none; transition: background-color .2s; }
-  .go:hover { background: #4a1f2c; }
-  .hour .go { margin-top: 26px; }
+  main { align-self: end; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 25rem); gap: 40px clamp(40px, 8vw, 140px); align-items: end; padding-block: 48px clamp(28px, 4.5vh, 48px); }
+  .places { list-style: none; padding: 0; }
+  .places button { display: flex; align-items: center; gap: .42em; font-size: clamp(29px, min(3.5vw, 5.6vh), 66px); line-height: 1.2; font-weight: 700; letter-spacing: -.024em; color: rgb(255 255 255 / .76); transition: color .3s; }
+  .places button:hover, .places [aria-current] { color: #fff; }
+  .places svg { flex: none; width: .62em; height: .62em; fill: currentColor; margin-left: -1.04em; opacity: 0; transition: margin .45s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
+  .places [aria-current] svg { margin-left: 0; opacity: 1; }
+  h1 { font-size: clamp(20px, 1.6vw, 25px); font-weight: 600; line-height: 1.36; letter-spacing: -.017em; text-wrap: pretty; }
+  .hint { margin-top: 14px; color: rgb(255 255 255 / .82); min-height: 1.55em; }
 
-  /* Follows the reader through the day */
-  .dock { position: sticky; z-index: 4; bottom: 0; height: var(--dock); margin-top: calc(var(--dock) * -1); padding: 0 var(--edge) clamp(18px, 3vh, 34px); display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; pointer-events: none; }
-  .listen { pointer-events: auto; display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 8px 30px 8px 8px; border-radius: 999px; background: var(--white); color: var(--ink); text-align: left; line-height: 1.15; }
-  .listen:focus-visible { outline-color: var(--ink); box-shadow: 0 0 0 8px var(--white); }
-  .listen i { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--ink); color: var(--white); display: grid; place-items: center; }
-  .listen svg { width: 24px; fill: currentColor; }
-  .listen b { display: block; font-size: 20px; font-weight: 600; }
-  .listen small { font-size: 16px; }
+  footer { display: flex; align-items: center; gap: 30px; padding-block: 18px max(22px, env(safe-area-inset-bottom)); border-top: 1px solid rgb(255 255 255 / .28); }
+  footer > * { padding-block: 9px; white-space: nowrap; }
+  footer .free { margin-left: auto; color: rgb(255 255 255 / .82); }
+  .get { padding: 9px 20px 10px; border-radius: 9px; background: #fff; color: var(--ink); font-weight: 600; letter-spacing: -.01em; text-decoration: none; }
+  .get:hover { background: #f3e9e6; }
+  footer button { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
 
-  .clock { --h: clamp(62px, 9.4vw, 132px); display: flex; align-items: center; gap: calc(var(--h) * .045); }
-  .colon { display: grid; gap: calc(var(--h) * .16); margin-inline: calc(var(--h) * .03); }
-  .colon i { width: calc(var(--h) * .08); height: calc(var(--h) * .08); border-radius: 50%; background: var(--white); }
-  .card { position: relative; width: calc(var(--h) * .68); height: var(--h); perspective: calc(var(--h) * 3); }
-  .half { position: absolute; inset-inline: 0; height: 50%; overflow: hidden; backface-visibility: hidden; color: var(--white); font-size: calc(var(--h) * .86); font-weight: 600; line-height: var(--h); text-align: center; letter-spacing: 0; }
-  .half span { display: block; height: var(--h); background: linear-gradient(#2c2c31 50%, #1d1d21 50%); }
-  .t { top: 0; border-radius: calc(var(--h) * .09) calc(var(--h) * .09) 0 0; transform-origin: bottom; }
-  .b { bottom: 0; border-radius: 0 0 calc(var(--h) * .09) calc(var(--h) * .09); transform-origin: top; }
-  .b span { margin-top: calc(var(--h) * -.5); }
-  .card::after { content: ""; position: absolute; inset: calc(50% - 1px) 0 auto; height: 2px; background: #000; }
+  /* Everything else */
+  dialog { margin: auto; width: min(880px, 100% - 32px); max-height: min(720px, 100dvh - 32px); padding: 0; border: 0; border-radius: 16px; background: var(--paper); color: var(--ink); overflow: hidden; box-shadow: 0 40px 100px rgb(20 8 12 / .45); opacity: 0; transition: opacity .22s ease-out, transform .32s cubic-bezier(.2, .8, .2, 1), display .32s, overlay .32s; transition-behavior: allow-discrete; }
+  dialog[open] { display: grid; grid-template-columns: 190px minmax(0, 1fr); opacity: 1; }
+  @starting-style { dialog[open] { opacity: 0; } }
+  dialog::backdrop { background: rgb(20 10 12 / .38); }
   @media (prefers-reduced-motion: no-preference) {
-    .fall.t { animation: fall-t .22s ease-in both; }
-    .fall.b { animation: fall-b .22s .22s ease-out both; }
+    dialog { transform: translateY(18px); }
+    dialog[open] { transform: none; }
+    @starting-style { dialog[open] { transform: translateY(18px); } }
   }
-  @media (prefers-reduced-motion: reduce) { .fall.t { display: none; } html { scroll-behavior: auto; } }
-  @keyframes fall-t { to { transform: rotateX(-90deg); } }
-  @keyframes fall-b { from { transform: rotateX(90deg); } to { transform: none; } }
-  canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .places svg { transition: none; } dialog { transition-duration: .1s; } }
+  .side { display: flex; flex-direction: column; padding: 26px 0 24px 26px; border-right: 1px solid var(--line); }
+  [role=tablist] { display: grid; justify-items: start; gap: 4px; }
+  [role=tab] { padding: 6px 0; font-size: 17px; font-weight: 500; color: var(--soft); }
+  [role=tab]:hover { color: var(--ink); }
+  [role=tab][aria-selected=true] { color: var(--ink); font-weight: 600; }
+  .close { margin-top: auto; padding: 6px 0; align-self: start; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+  [role=tabpanel] { height: min(660px, 100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; padding: 30px 40px 36px; }
+  [role=tabpanel]:focus-visible { outline-offset: -4px; }
+  dialog h2 { font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -.025em; }
+  dialog h2 + p { margin-top: 8px; color: var(--soft); max-width: 56ch; }
+  .shot { margin: 22px 0 8px; border-radius: 8px; overflow: hidden; }
+  .shot img { transform: scale(1.01); width: 100%; }
+  dl div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 4px 20px; padding-block: 14px; border-top: 1px solid var(--line); }
+  dl div:first-child { border: 0; }
+  dt { font-weight: 600; }
+  dd { margin: 0; color: var(--soft); }
+  ol { margin-top: 20px; padding-left: 1.3em; }
+  ol li { padding: 9px 0 9px 8px; }
+  ol b { font-weight: 600; }
+  dialog .note { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--soft); }
+  dialog .get { display: inline-block; margin-top: 18px; background: var(--ink); color: #fff; }
+  dialog .get:hover { background: #46343a; }
+  .links { list-style: none; padding: 0; margin-top: 20px; }
+  .links li { padding-block: 7px; }
 
-  /* The app itself */
-  .app { padding: clamp(88px, 11vw, 176px) 0 clamp(80px, 9vw, 140px) var(--edge); overflow: hidden; }
-  .app h2 { font-size: clamp(48px, 7.4vw, 128px); max-width: 11ch; }
-  .windows { position: relative; margin: clamp(40px, 5vw, 72px) 0 clamp(56px, 6vw, 96px); padding-bottom: 9vw; }
-  .window { overflow: hidden; border-radius: clamp(10px, 1.7vw, 26px); }
-  .window img { width: 100%; height: auto; transform: scale(1.008); }
-  .main { width: 88%; margin-left: auto; border-radius: clamp(10px, 1.7vw, 26px) 0 0 clamp(10px, 1.7vw, 26px); }
-  .side { position: absolute; left: 0; bottom: 0; width: 31%; box-shadow: 0 30px 60px -12px rgb(60 10 30 / .55); }
-  .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px clamp(32px, 5vw, 88px); padding-right: var(--edge); }
-  .facts h3 { font-size: clamp(24px, 2.2vw, 34px); font-weight: 600; letter-spacing: -.025em; line-height: 1.05; }
-  .facts p { margin-top: 12px; max-width: 34ch; }
-  .places { margin-top: clamp(80px, 9vw, 144px); padding-right: var(--edge); }
-  .places p { font-size: clamp(27px, 3.9vw, 66px); font-weight: 600; letter-spacing: -.035em; line-height: 1.08; }
-
-  .install { background: var(--dusk); padding: clamp(80px, 9vw, 144px) var(--edge); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(48px, 7vw, 128px); }
-  .install h2 { font-size: clamp(48px, 7.4vw, 128px); }
-  .install p { margin: 28px 0; max-width: 44ch; }
-  ol { list-style: none; padding: 0; counter-reset: s; align-self: end; }
-  li { counter-increment: s; display: grid; grid-template-columns: 1.6em minmax(0, 1fr); align-items: baseline; padding-block: 20px; border-top: 2px solid var(--ink); font-size: clamp(24px, 2.2vw, 34px); font-weight: 600; letter-spacing: -.025em; line-height: 1.1; }
-  li::before { content: counter(s); }
-  li small { grid-column: 2; margin-top: 8px; font-size: 19px; font-weight: 500; letter-spacing: 0; line-height: 1.4; }
-
-  footer { background: var(--night); color: #e4e2f6; padding: 48px var(--edge) 56px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(48px, 7vw, 128px); font-size: 17px; }
-  nav { display: flex; flex-wrap: wrap; gap: 6px 28px; align-content: start; color: var(--white); }
-  nav a { padding: 6px 0; }
-
-  @media (max-width: 899px) {
-    .right { width: 100%; }
-    .hour p { max-width: 30ch; }
-    .facts, .install, footer { grid-template-columns: minmax(0, 1fr); }
-    .side { width: 40%; }
-    .windows { padding-bottom: 22vw; }
-  }
-  @media (max-width: 560px) {
-    header { gap: 20px; font-size: 17px; }
-    .hour { padding-top: 92px; }
-    /* Leaves the sun and the surfer clear: the text goes on the water */
-    .hour:first-of-type > div { flex: 1; display: flex; flex-direction: column; align-items: flex-start; }
-    .hour h1 + p { margin-top: auto; text-shadow: 0 0 14px rgb(33 13 20 / .75); }
-    .hour .go { margin-top: 18px; }
-    .clock { --h: 58px; }
-    .listen { min-height: 60px; padding: 4px 18px 4px 4px; gap: 10px; }
-    .listen i { width: 52px; height: 52px; }
-    .listen b { font-size: 17px; }
-    .listen small { display: none; }
+  @media (max-width: 760px) {
+    .place::after { background: linear-gradient(rgb(20 12 14 / .34), transparent 16%), linear-gradient(transparent 14%, rgb(20 12 14 / .6) 46%, rgb(20 12 14 / .74)); }
+    main { grid-template-columns: minmax(0, 1fr); gap: 26px; padding-bottom: 22px; }
+    .places button { font-size: clamp(27px, 4.4vh, 36px); line-height: 1.3; }
+    h1 { font-size: 19px; }
+    footer { gap: clamp(12px, 4.4vw, 20px); font-size: clamp(13px, 3.9vw, 16px); }
+    footer > * { flex: none; }
+    footer .get { padding-inline: clamp(11px, 3.6vw, 16px); }
+    footer .free { display: none; }
+    dialog[open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .side { flex-direction: row; align-items: center; padding: 14px 20px; border: 0; border-bottom: 1px solid var(--line); }
+    [role=tablist] { display: flex; gap: 20px; }
+    .close { margin: 0 0 0 auto; align-self: center; }
+    [role=tabpanel] { padding: 22px 20px 30px; height: min(620px, 100dvh - 100px); }
+    dl div { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
 </head>
 <body>
-<main>
-  <div class="day">
-    <header><span>Atmosphere</span><a href="#install">Install</a><a href="https://github.com/Karan071/Atmosphere">GitHub</a></header>
+<div class="place" aria-hidden="true"><img src="site/ocean.jpg" alt="" fetchpriority="high" width="2200" height="1597"><canvas hidden></canvas></div>
 
-    <section class="hour" data-hour="1824" data-place="Ocean Escape" data-heard="Waves" data-sounds="waves:.9" style="--tone:#d5602f;--on:var(--ink);--at:46% 30%">
-      <img src="site/ocean.jpg" alt="A surfer waits in the sea in front of a low orange sun" fetchpriority="high" width="2200" height="1597">
-      <div>
-        <h1>Be somewhere else.</h1>
-        <p>Atmosphere is a free Mac app. It plays real recordings of surf, rain, fire and birdsong behind a scene that moves.</p>
-        <a class="go" href="https://github.com/Karan071/Atmosphere/releases/latest">Download for Mac</a>
-      </div>
-    </section>
-
-    <section class="hour" data-hour="2310" data-place="Mountain Night" data-heard="Wind and crickets" data-sounds="wind:.7,crickets:.5" style="--tone:#17143a;--on:var(--white);--at:60% 40%">
-      <img src="site/mountains.jpg" alt="Stars above a dark mountain ridge" loading="lazy" width="2200" height="1467">
-      <div class="right">
-        <h2>Fall asleep to crickets.</h2>
-        <p>Set a sleep timer. When your time is up, the sound fades out gently.</p>
-      </div>
-    </section>
-
-    <section class="hour" data-hour="0630" data-place="Forest Morning" data-heard="Birds and a stream" data-sounds="birds:.6,stream:.55" style="--tone:#353743;--on:var(--white);--at:62% 40%">
-      <img src="site/forest.jpg" alt="Mist lifting off a wooded hillside at first light" loading="lazy" width="2200" height="1467">
-      <div class="low">
-        <h2>Wake up in a forest.</h2>
-        <p>Schedule a scene for the morning, and it rises slowly from silence. Leave the app open and the Mac awake.</p>
-      </div>
-    </section>
-
-    <section class="hour" id="afternoon" data-hour="1300" data-place="Spring Mountain" data-heard="A river, wind and birds" data-sounds="stream:.6,wind:.35,birds:.35" style="--tone:#8fb2d6;--on:var(--ink);--at:62% 0%">
-      <img src="site/sakuraKyoto.jpg" alt="Cherry trees in blossom along a wide river below a mountain" loading="lazy" width="2200" height="1650">
-      <canvas aria-hidden="true"></canvas>
-      <div class="wide">
-        <h2>Work beside a river.</h2>
-        <p>Focus in rounds, with breaks between. A flip clock like this one counts down over the scene.</p>
-      </div>
-    </section>
-
-    <div class="dock">
-      <button class="listen" aria-label="Play Ocean Escape"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.5v15l12.5-7.5z"/></svg></i><span><b>Ocean Escape</b><small>Play the waves</small></span></button>
-      <div class="clock" role="img" aria-label="18:24">
-        <div class="card"></div><div class="card"></div><div class="colon"><i></i><i></i></div><div class="card"></div><div class="card"></div>
-      </div>
-    </div>
-  </div>
-
-  <section class="app">
-    <h2>Mix the place you need.</h2>
-    <div class="windows">
-      <div class="window main"><img src="screenshots/discover.jpg" width="1600" height="1024" loading="lazy" alt="The Discover screen, with a cherry blossom scene playing above a grid of other scenes"></div>
-      <div class="window side"><img src="screenshots/focus.jpg" width="1160" height="1256" loading="lazy" alt="Focus settings, with the Pomodoro timer running and a slider for flip clock opacity"></div>
-    </div>
-    <div class="facts">
-      <div><h3>Every sound has its own level</h3><p>Turn the rain up and the thunder down, add another sound, or bring in your own audio.</p></div>
-      <div><h3>Save it, or send it</h3><p>Keep a mix as a preset, or share it with a friend as a small file.</p></div>
-      <div><h3>Nothing leaves your Mac</h3><p>There is no account and no analytics. Everything is inside the app, so it works with the Wi-Fi off.</p></div>
-    </div>
-    <div class="places">
-      <p>Start from any of 17 places: Rainy Library, Deep Focus, Cozy Cabin, Forest Morning, Ocean Escape, Midnight Coding, Japanese Cafe, Mountain Night, Train Journey, Summer Evening, Gentle Rain, Sleep Sanctuary, Hanami Afternoon, Blossom Riverbank, Spring Mountain, Night Blossom and Lantern Hanami.</p>
-    </div>
-  </section>
-
-  <section class="install" id="install">
+<div class="page">
+  <header>Atmosphere</header>
+  <main>
+    <ul class="places" aria-label="Places"></ul>
     <div>
-      <h2>Install it</h2>
-      <p>Atmosphere is free and open source, for macOS 14 or later on Apple silicon or Intel.</p>
-      <a class="go" href="https://github.com/Karan071/Atmosphere/releases/latest">Download for Mac</a>
-      <p>macOS warns you the first time, because the app is signed without a paid Apple certificate and Apple has not checked it. You can read all the source code, and check your download against its published checksum.</p>
+      <h1>Atmosphere is a Mac app that plays the sound of real places, behind scenes that move. Work there, rest there, fall asleep there.</h1>
+      <p class="hint" aria-live="polite">Choose a place to hear it.</p>
     </div>
-    <ol>
-      <li>Download the zip file<small>It is in the latest release on GitHub.</small></li>
-      <li>Move Atmosphere to Applications<small>Open the zip file, then drag the app across.</small></li>
-      <li>Open it once<small>macOS blocks it. Close the message.</small></li>
-      <li>Choose Open Anyway<small>You will find it in System Settings, under Privacy &amp; Security.</small></li>
-    </ol>
-  </section>
-</main>
+  </main>
+  <footer>
+    <a class="get" href="https://github.com/Karan071/Atmosphere/releases/latest">Download for Mac</a>
+    <button data-open="app" aria-haspopup="dialog">Details</button>
+    <button data-motion>Pause motion</button>
+    <span class="free">Free and open source</span>
+  </footer>
+</div>
 
-<footer>
-  <nav aria-label="Project links">
-    <a href="https://github.com/Karan071/Atmosphere">Source code</a>
-    <a href="https://github.com/Karan071/Atmosphere/issues">Report a problem</a>
-    <a href="https://github.com/Karan071/Atmosphere/blob/main/ASSETS.md">Sound and photo credits</a>
-    <a href="https://github.com/Karan071/Atmosphere/blob/main/LICENSE">MIT License</a>
-  </nav>
-  <p>Waves by <a href="https://freesound.org/people/Luftrum/sounds/48412/">Luftrum</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, trimmed and filtered. The other recordings and the photographs are CC0 or public domain.</p>
-</footer>
+<dialog closedby="any" aria-label="About Atmosphere">
+  <div class="side">
+    <div role="tablist" aria-label="Details" aria-orientation="vertical">
+      <button role="tab" id="t-app" aria-controls="p-app">The app</button>
+      <button role="tab" id="t-install" aria-controls="p-install">Install</button>
+      <button role="tab" id="t-credits" aria-controls="p-credits">Credits</button>
+    </div>
+    <button class="close">Close</button>
+  </div>
+  <div role="tabpanel" id="p-app" aria-labelledby="t-app" tabindex="0">
+    <h2>17 places, and any you make yourself</h2>
+    <p>Every sound in a place has its own level, so you can turn the rain up and the thunder down.</p>
+    <div class="shot"><img src="screenshots/discover.jpg" width="1600" height="1024" loading="lazy" alt="The Discover screen, with a cherry blossom scene playing above a grid of other scenes"></div>
+    <dl>
+      <div><dt>Your own mix</dt><dd>Add sounds from the library or your own audio, save the result, or send it to a friend as a small file.</dd></div>
+      <div><dt>Focus</dt><dd>Work in rounds with breaks between. A flip clock counts down over the scene.</dd></div>
+      <div><dt>Sleep</dt><dd>Set a timer, and the sound fades out when your time is up.</dd></div>
+      <div><dt>Schedules</dt><dd>Start a place at a set time, rising slowly from silence. The app must be open and the Mac awake.</dd></div>
+      <div><dt>Controls</dt><dd>Use the menu bar, your media keys or Control Center.</dd></div>
+      <div><dt>Privacy</dt><dd>There is no account and no analytics. Everything is inside the app, so it works offline.</dd></div>
+    </dl>
+  </div>
+  <div role="tabpanel" id="p-install" aria-labelledby="t-install" tabindex="0" hidden>
+    <h2>Install Atmosphere</h2>
+    <p>You need macOS 14 or later, on Apple silicon or Intel.</p>
+    <ol>
+      <li><b>Download the zip file</b> from the latest release on GitHub.</li>
+      <li><b>Open it</b>, then drag Atmosphere to Applications.</li>
+      <li><b>Open Atmosphere once.</b> macOS blocks it, so close the message.</li>
+      <li><b>Choose Open Anyway</b> in System Settings, under Privacy &amp; Security.</li>
+    </ol>
+    <a class="get" href="https://github.com/Karan071/Atmosphere/releases/latest">Download for Mac</a>
+    <p class="note">macOS warns you because the app is signed without a paid Apple certificate, so Apple has not checked it. You can read all the source code, and check your download against its published checksum.</p>
+  </div>
+  <div role="tabpanel" id="p-credits" aria-labelledby="t-credits" tabindex="0" hidden>
+    <h2>Made by Karan071, in the open</h2>
+    <p>Atmosphere is free under the MIT License.</p>
+    <ul class="links">
+      <li><a href="https://github.com/Karan071/Atmosphere">Source code on GitHub</a></li>
+      <li><a href="https://github.com/Karan071/Atmosphere/issues">Report a problem or suggest an idea</a></li>
+      <li><a href="https://github.com/Karan071/Atmosphere/blob/main/ASSETS.md">Everyone behind the sounds and photographs</a></li>
+      <li><a href="https://github.com/Karan071/Atmosphere/blob/main/LICENSE">MIT License</a></li>
+    </ul>
+    <p class="note">The waves on this page are by <a href="https://freesound.org/people/Luftrum/sounds/48412/">Luftrum</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, trimmed and filtered. The other recordings and the photographs are CC0 or public domain.</p>
+  </div>
+</dialog>
 
 <script>
-const $ = s => document.querySelector(s), hours = [...document.querySelectorAll(".hour")];
+const places = [
+  { photo: "ocean", name: "Ocean Escape", heard: "Rolling waves", sounds: { waves: .9 }, focus: [.52, .3] },
+  { photo: "cabin", name: "Cozy Cabin", heard: "A crackling fire, with wind outside", sounds: { fireplace: .9, wind: .2 }, focus: [.5, .35] },
+  { photo: "rainWindow", name: "Gentle Rain", heard: "Light rain and a distant wind", sounds: { lightRain: .85, wind: .15 }, focus: [.4, .5] },
+  { photo: "sakuraKyoto", name: "Spring Mountain", heard: "A wide river, open wind and birds", sounds: { stream: .6, wind: .3, birds: .35 }, focus: [.66, .2] },
+  { photo: "forest", name: "Forest Morning", heard: "Birdsong and a small stream", sounds: { birds: .6, stream: .5 }, focus: [.6, .3] },
+  { photo: "mountains", name: "Mountain Night", heard: "High wind and crickets", sounds: { wind: .7, crickets: .5 }, focus: [.66, .5] },
+];
+const $ = s => document.querySelector(s);
 const still = matchMedia("(prefers-reduced-motion: reduce)");
-let hour = hours[0], playing = false;
+let here = places[0], playing = false;
 
-// Flip clock
-const cards = [...document.querySelectorAll(".card")];
-const half = (side, digit, extra = "") => `<div class="half ${side} ${extra}"><span>${digit}</span></div>`;
-function show(time) {
-  $(".clock").setAttribute("aria-label", time.slice(0, 2) + ":" + time.slice(2));
-  cards.forEach((card, i) => {
-    const old = card.dataset.digit, now = time[i];
-    if (old === now) return;
-    card.dataset.digit = now;
-    card.innerHTML = old === undefined || still.matches
-      ? half("t", now) + half("b", now)
-      : half("t", now) + half("b", old) + half("t", old, "fall") + half("b", now, "fall");
+// The list of places. Choosing one goes there and plays it; choosing it again pauses.
+const icon = { play: "M5 3v18l16-9z", pause: "M5 3h5v18H5zM14 3h5v18h-5z" };
+const rows = places.map(place => {
+  const button = document.createElement("button");
+  button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg>`;
+  button.append(place.name);
+  button.onclick = () => {
+    playing = place !== here || !playing;
+    const moved = place !== here;
+    here = place;
+    if (moved) travel(place);
+    update();
+    if (playing) sound(); else { request++; if (audio) quiet(); }
+  };
+  const row = document.createElement("li");
+  row.append(button);
+  $(".places").append(row);
+  return button;
+});
+function update(note) {
+  rows.forEach((button, i) => {
+    const current = places[i] === here;
+    current ? button.setAttribute("aria-current", "true") : button.removeAttribute("aria-current");
+    button.setAttribute("aria-label", `${current && playing ? "Pause" : "Play"} ${places[i].name}`);
+    button.querySelector("path").setAttribute("d", current && playing ? icon.pause : icon.play);
   });
+  $(".hint").textContent = note ?? (playing ? here.heard + "." : "Choose a place to hear it.");
 }
-show(still.matches ? hour.dataset.hour : "0000");
-setTimeout(() => show(hour.dataset.hour), 500);
 
-// Sound: nothing downloads until Play is pressed
+// Sound: nothing downloads until a place is chosen
 let audio, voices = [], request = 0;
 const buffers = {};
 function load(id) {
@@ -256,28 +227,28 @@ function seamless(source) {
   }
   return out;
 }
-function quiet(slow) {
+function quiet() {
   for (const { node, gain } of voices) {
     gain.gain.cancelScheduledValues(audio.currentTime);
-    gain.gain.setTargetAtTime(0, audio.currentTime, slow ? .8 : .2);
-    node.stop(audio.currentTime + 5);
+    gain.gain.setTargetAtTime(0, audio.currentTime, .4);
+    node.stop(audio.currentTime + 3);
   }
   voices = [];
 }
 async function sound() {
-  const mine = ++request, wanted = hour.dataset.sounds.split(",").map(s => s.split(":"));
+  const mine = ++request;
   audio ??= new AudioContext();
   audio.resume();
   try {
-    const loaded = await Promise.all(wanted.map(async ([id, level]) => [await load(id), +level]));
+    const loaded = await Promise.all(Object.entries(here.sounds).map(async ([id, level]) => [await load(id), level]));
     if (mine !== request || !playing) return;
-    quiet(true);
+    quiet();
     voices = loaded.map(([buffer, level]) => {
       const node = audio.createBufferSource(), gain = audio.createGain();
       node.buffer = buffer;
       node.loop = true;
       gain.gain.value = 0;
-      gain.gain.setTargetAtTime(level, audio.currentTime, .8);
+      gain.gain.setTargetAtTime(level, audio.currentTime, .5);
       node.connect(gain).connect(audio.destination);
       node.start();
       return { node, gain };
@@ -285,76 +256,183 @@ async function sound() {
   } catch {
     if (mine !== request) return;
     playing = false;
-    label("Could not load. Press to try again");
+    update("The sound could not load. Check your connection and choose the place again.");
   }
 }
-function label(note) {
-  const { place, heard } = hour.dataset;
-  $(".listen b").textContent = place;
-  $(".listen small").textContent = note ?? (playing ? heard : "Press to listen");
-  $(".listen").setAttribute("aria-label", `${playing ? "Pause" : "Play"} ${place}`);
-  $(".listen path").setAttribute("d", playing ? "M6 4.5h4.4v15H6zM13.6 4.5H18v15h-4.4z" : "M7.5 4.5v15l12.5-7.5z");
-}
-label();
-$(".listen").onclick = () => {
-  playing = !playing;
-  label();
-  if (playing) sound(); else { request++; if (audio) quiet(); }
-  petals();
-};
 
-// The hour whose picture fills the middle of the window
-function follow() {
-  const middle = innerHeight / 2, next = hours.findLast(h => h.getBoundingClientRect().top <= middle) ?? hours[0];
-  if (next === hour) return;
-  hour = next;
-  show(hour.dataset.hour);
-  label();
-  if (playing) sound();
-  petals();
+// Moving pictures: the photograph is drawn through a shader that knows where the water, fire, mist and sky are
+const photo = $(".place img"), canvas = $("canvas"), gl = canvas.getContext("webgl", { antialias: false, alpha: false });
+const shader = `
+precision highp float;
+uniform vec2 size; uniform float time, mixed; uniform sampler2D A, B; uniform vec3 a, b; uniform vec2 fa, fb;
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
+float cloud(vec2 p) { return noise(p) * .55 + noise(p * 2.1 + 7.) * .3 + noise(p * 4.3 + 3.) * .15; }
+// Drops on glass: xy bends the picture, z is the drop itself
+vec3 drops(vec2 uv, float t, float scale) {
+  vec2 g = uv * vec2(scale * 2., scale); g.y -= t * .55; vec2 id = floor(g); float n = hash(id);
+  vec2 c = fract(g) - .5; float s = t * .7 + n * 6.28;
+  float x = (n - .5) * .6 + sin(uv.y * 24. + n * 9.) * .06, y = -sin(s + sin(s + sin(s) * .5)) * .36;
+  vec2 d = (c - vec2(x, y)) * vec2(1., 2.) ; float drop = smoothstep(.13, .05, length(d)) * step(.45, n);
+  float trail = smoothstep(.045, .0, abs(c.x - x)) * smoothstep(y + .04, y - .5, c.y) * step(c.y, y) * step(.45, n);
+  return vec3(d * drop * -.9 + vec2(c.x - x, 0.) * trail * -.5, drop + trail * .3); }
+vec3 scene(sampler2D tex, vec3 k, vec2 f, vec2 px) {
+  float t = time, screen = size.x / size.y, pic = k.x;
+  vec2 part = screen > pic ? vec2(1., pic / screen) : vec2(screen / pic, 1.);
+  part *= .965; // room to drift
+  vec2 uv = f * (1. - part) + (px / size) * part + vec2(sin(t * .05), cos(t * .041)) * .008;
+  vec2 p = uv * vec2(pic, 1.); float kind = k.y;
+  if (kind < .5) { // sea
+    float w = smoothstep(.485, .56, uv.y), near = .35 + 2.2 * (uv.y - .48);
+    uv += w * near * vec2(sin(uv.y * 170. / near * .5 - t * 1.7 + sin(uv.x * 9.) * 2.) * .0028, sin(uv.x * 22. + t * .9 + uv.y * 40.) * .0022);
+    vec3 c = texture2D(tex, uv).rgb;
+    float glint = pow(noise(vec2(uv.x * 160., uv.y * 420. - t * 3.) + t), 5.) * w;
+    return c + c * glint * smoothstep(.35, .8, c.r) * 2.2; }
+  if (kind < 1.5) { // fire
+    float w = smoothstep(.8, .62, uv.y) * smoothstep(.16, .3, uv.x) * smoothstep(.86, .7, uv.x);
+    vec2 q = vec2(p.x * 7., p.y * 5. + t * 1.9);
+    uv += w * vec2(noise(q) - .5, (noise(q + 9.) - .5) * 1.5) * .034 * (1.1 - uv.y);
+    vec3 c = texture2D(tex, uv).rgb;
+    float flick = .93 + .1 * noise(vec2(t * 3.4, 1.)) + .05 * sin(t * 9.) * sin(t * 5.3);
+    c *= mix(1., flick, .9);
+    vec2 e = vec2(p.x * 26., p.y * 15. + t * 2.6); e.x += sin(e.y * .8 + t) * .5; vec2 id = floor(e); float n = hash(id);
+    float ember = smoothstep(.09, .02, length(fract(e) - .3 - .4 * vec2(n, hash(id + 3.)))) * step(.93, n) * smoothstep(.75, .3, uv.y) * smoothstep(.2, .35, uv.x) * smoothstep(.8, .62, uv.x);
+    return c + ember * vec3(1., .55, .2); }
+  if (kind < 2.5) { // rain on the window
+    vec3 d = drops(p, t, 4.) + drops(p * 1.6 + 3.7, t * 1.2, 5.) * .8 + drops(p * 2.7 + 1.3, t * .9, 6.) * .5;
+    vec3 c = texture2D(tex, uv + d.xy * .32).rgb;
+    return c * (1. - d.z * .16) + d.z * smoothstep(-.02, -.1, d.y) * .2; }
+  if (kind < 3.5) { // river
+    float bank = .49 + max(uv.x - .13, 0.) * .56, w = smoothstep(bank, bank + .05, uv.y) * smoothstep(.485, .53, uv.y);
+    uv += w * vec2(sin(uv.y * 130. - t * 1.5 + uv.x * 12.), sin(uv.x * 34. + t * 1.1)) * vec2(.0024, .0016);
+    vec3 c = texture2D(tex, uv).rgb;
+    c += w * pow(noise(vec2(uv.x * 110. - t * .5, uv.y * 300. - t * 2.)), 6.) * .5;
+    float petals = 0.;
+    for (int i = 0; i < 3; i++) { float z = float(i), s = 5. + z * 3.5;
+      vec2 q = p * s + vec2(-t * (.32 - z * .05) + sin(t * .4 + z) * .3, -t * (.42 - z * .06)); vec2 id = floor(q); float n = hash(id + z * 17.);
+      vec2 r = fract(q) - .25 - .5 * vec2(n, hash(id + 5.)); float an = t * (n - .5) * 2.4 + n * 6.28; r *= mat2(cos(an), -sin(an), sin(an), cos(an));
+      r.x /= .35 + .65 * abs(cos(t * 1.3 + n * 9.)); petals += smoothstep(1., .8, length(r / vec2(.052, .085))) * step(.72, n) * (1. - z * .18); }
+    return mix(c, vec3(1., .87, .91), min(petals, 1.) * .94); }
+  if (kind < 4.5) { // mist
+    float w = smoothstep(.8, .1, uv.y);
+    uv += w * vec2(cloud(p * 2.4 + vec2(t * .05, 0.)) - .5, cloud(p * 2.1 - vec2(t * .04, 3.)) - .5) * .02;
+    vec3 c = texture2D(tex, uv).rgb; float m = cloud(vec2(p.x * 1.8 - t * .045, p.y * 3.4 + t * .015));
+    return mix(c, vec3(.83, .85, .66), smoothstep(.5, .95, m) * w * .5); }
+  float sky = smoothstep(.75, .5, uv.y); // stars and passing cloud
+  vec3 c = texture2D(tex, uv).rgb; float star = smoothstep(.16, .5, max(c.b - c.r * .35, 0.)) * sky;
+  c *= 1. + star * 1.5 * (.5 + .9 * sin(t * (1.2 + 2. * hash(floor(uv * 260.))) + hash(floor(uv * 260.) + 4.) * 6.28));
+  vec2 g = p * 34.; vec2 id = floor(g); float n = hash(id), r = length(fract(g) - .2 - .6 * vec2(n, hash(id + 2.)));
+  float dark = smoothstep(.3, .1, max(c.r, c.g));
+  c += step(.8, n) * smoothstep(.055, .0, r) * sky * dark * pow(.5 + .5 * sin(t * (.6 + n) + n * 40.), 2.) * .95;
+  return c; }
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y);
+  vec3 c = scene(A, a, fa, px);
+  if (mixed > 0.) c = mix(c, scene(B, b, fb, px), smoothstep(0., 1., mixed));
+  gl_FragColor = vec4(c, 1.);
+}`;
+let at = {}, moving = !still.matches, clock = 12, last = 0, frame = 0, slots = [], arrived = 0, trip = 0;
+if (gl) {
+  const make = (type, source) => { const s = gl.createShader(type); gl.shaderSource(s, source); gl.compileShader(s); return s; };
+  const program = gl.createProgram();
+  gl.attachShader(program, make(gl.VERTEX_SHADER, "attribute vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }"));
+  gl.attachShader(program, make(gl.FRAGMENT_SHADER, shader));
+  gl.bindAttribLocation(program, 0, "p");
+  gl.linkProgram(program);
+  if (gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    for (const name of ["size", "time", "mixed", "A", "B", "a", "b", "fa", "fb"]) at[name] = gl.getUniformLocation(program, name);
+    gl.uniform1i(at.A, 0);
+    gl.uniform1i(at.B, 1);
+  } else console.error(gl.getShaderInfoLog(gl.getAttachedShaders(program)[1]));
 }
-let queued = false;
-addEventListener("scroll", () => {
-  if (queued) return;
-  queued = true;
-  requestAnimationFrame(() => { queued = false; follow(); });
-}, { passive: true });
-follow();
-
-// Petals fall while the blossom scene plays, and stop with the sound
-const canvas = $("canvas"), pen = canvas.getContext("2d");
-const drift = Array.from({ length: 44 }, () => ({ x: Math.random(), y: Math.random(), r: 5 + Math.random() ** 3 * 16, s: .03 + Math.random() * .05, a: Math.random() * 6.3 }));
-let falling = false;
-function petals() {
-  const on = playing && hour.id === "afternoon" && !still.matches;
-  canvas.hidden = !on;
-  if (on && !falling) { falling = true; requestAnimationFrame(draw); }
+const drawn = Boolean(at.size);
+async function picture(place) {
+  if (place.texture) return place;
+  const image = new Image();
+  image.src = `site/${place.photo}.jpg`;
+  await image.decode();
+  place.aspect = image.naturalWidth / image.naturalHeight;
+  place.texture = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE2);
+  gl.bindTexture(gl.TEXTURE_2D, place.texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+  for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  return place;
 }
+async function travel(place) {
+  photo.style.objectPosition = place.focus.map(n => n * 100 + "%").join(" ");
+  if (!drawn) { photo.src = `site/${place.photo}.jpg`; return; }
+  const mine = ++trip;
+  try { await picture(place); } catch { return; }
+  if (mine !== trip) return;
+  if (slots.length === 2) slots = [slots[arrived > .5 ? 1 : 0]];
+  if (slots[0] === place) { arrived = 0; return paint(); }
+  slots.push(place);
+  arrived = slots.length === 1 || still.matches ? 1 : 0;
+  if (arrived) slots = [place], arrived = 0;
+  canvas.hidden = false;
+  paint();
+}
+function paint() { if (!frame) frame = requestAnimationFrame(draw); }
 function draw(now) {
-  if (canvas.hidden) { falling = false; return; }
-  const w = canvas.clientWidth, h = canvas.clientHeight, d = Math.min(devicePixelRatio, 2), t = now / 1000;
-  if (canvas.width !== w * d) { canvas.width = w * d; canvas.height = h * d; }
-  pen.setTransform(d, 0, 0, d, 0, 0);
-  pen.clearRect(0, 0, w, h);
-  for (const p of drift) {
-    const y = (p.y + t * p.s) % 1.1 - .05, x = (p.x + t * p.s * .5 + Math.sin(t * .7 + p.a) * .015) % 1.1 - .05;
-    pen.save();
-    pen.translate(x * w, y * h);
-    pen.rotate(p.a + t * .6);
-    pen.scale(p.r * (.3 + .7 * Math.abs(Math.cos(t * 1.4 + p.a))), p.r);
-    pen.fillStyle = p.r > 13 ? "#ffdbe6d9" : "#ffe9f0";
-    pen.beginPath();
-    pen.moveTo(0, 1);
-    pen.bezierCurveTo(-.9, .5, -.95, -.8, -.25, -1);
-    pen.lineTo(0, -.65);
-    pen.lineTo(.25, -1);
-    pen.bezierCurveTo(.95, -.8, .9, .5, 0, 1);
-    pen.fill();
-    pen.restore();
-  }
-  requestAnimationFrame(draw);
+  frame = 0;
+  const step = Math.min((now - last) / 1000, .05);
+  last = now;
+  if (moving) clock += step;
+  if (slots.length === 2 && (arrived += step / 1.3) >= 1) { slots = [slots[1]]; arrived = 0; }
+  const scale = Math.min(devicePixelRatio, 1.5), w = Math.round(innerWidth * scale), h = Math.round(innerHeight * scale);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+  gl.uniform2f(at.size, w, h);
+  gl.uniform1f(at.time, clock);
+  gl.uniform1f(at.mixed, slots.length === 2 ? arrived : 0);
+  slots.forEach((place, i) => {
+    gl.activeTexture(gl.TEXTURE0 + i);
+    gl.bindTexture(gl.TEXTURE_2D, place.texture);
+    gl.uniform3f(at["ab"[i]], place.aspect, places.indexOf(place), 0);
+    gl.uniform2f(at["f" + "ab"[i]], ...place.focus);
+  });
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  if (moving || slots.length === 2) paint();
 }
-petals();
+addEventListener("resize", () => slots.length && paint());
+const motion = $("[data-motion]");
+function motionLabel() { motion.textContent = moving ? "Pause motion" : "Play motion"; }
+motion.hidden = !drawn;
+motion.onclick = () => { moving = !moving; motionLabel(); if (slots.length) paint(); };
+motionLabel();
+update();
+travel(here);
+
+// Details
+const dialog = $("dialog"), tabs = [...document.querySelectorAll("[role=tab]")];
+function pick(tab, focus) {
+  for (const t of tabs) {
+    t.setAttribute("aria-selected", t === tab);
+    t.tabIndex = t === tab ? 0 : -1;
+    document.getElementById(t.getAttribute("aria-controls")).hidden = t !== tab;
+  }
+  if (focus) tab.focus();
+}
+tabs.forEach((tab, i) => {
+  tab.onclick = () => pick(tab);
+  tab.onkeydown = e => {
+    const by = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (by) { e.preventDefault(); pick(tabs[(i + by + tabs.length) % tabs.length], true); }
+  };
+});
+document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { pick($("#t-" + b.dataset.open)); dialog.showModal(); });
+$(".close").onclick = () => dialog.close();
+if (!("closedBy" in HTMLDialogElement.prototype)) dialog.addEventListener("click", e => {
+  if (e.target !== dialog) return;
+  const r = dialog.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
+});
 </script>
 </body>
 </html>

@@ -7,7 +7,6 @@
 | 16 scene photographs | Listed below | CC0 |
 | Scene animation: petals, rain, fire, water, light | Drawn at run time by `Scenes.swift` | None |
 | Interface symbols | Apple SF Symbols, supplied by macOS | Apple's SF Symbols license applies |
-| Landing page typeface, Familjen Grotesk, in `docs/site` | [Familjen Grotesk Project Authors](https://github.com/Familjen-Sthlm/Familjen-Grotesk) | SIL Open Font License 1.1, included beside it |
 | App icon | Drawn by `Scripts/make-icon.swift` | None |
 | 12 template definitions | `templates.json`, written for this project | None |
 
