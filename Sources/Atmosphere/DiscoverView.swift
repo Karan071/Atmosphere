@@ -49,7 +49,7 @@ struct DiscoverView: View {
             .frame(height: 280)
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("FEATURED").font(.caption.bold()).foregroundStyle(.secondary)
+                    Text("FEATURED").font(.caption.bold()).opacity(0.85).shadow(color: .black, radius: 3)
                     Text(template.name).font(.largeTitle.bold())
                     Text(template.summary)
                     Button("Play", systemImage: "play.fill") { model.start(template) }

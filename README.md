@@ -2,6 +2,14 @@
 
 Create your own atmosphere. An offline ambient soundscape app for macOS 14 and later.
 
+![Discover screen with a falling-petal featured card and atmosphere grid](docs/screenshots/discover.jpg)
+
+| Immersive player | Sakura scenes |
+|---|---|
+| ![Blossom Riverbank in the immersive player](docs/screenshots/player.jpg) | ![The five sakura scenes in Visuals](docs/screenshots/sakura.jpg) |
+
+![Studio with per-layer volume controls](docs/screenshots/studio.jpg)
+
 ## Build and run
 
     ./Scripts/build-app.sh      # universal dist/Atmosphere.app
@@ -37,3 +45,45 @@ System Settings > Privacy & Security.
 ## Privacy
 
 No accounts, analytics or network code. Imported audio is referenced where it is and never copied.
+
+## License
+
+The source code, the synthesized sounds, the app icon and the template definitions are released
+under the [MIT License](LICENSE). Copyright (c) 2026 Karan071.
+
+The MIT License does not cover the items below, which keep their own terms.
+
+| Material | Terms |
+|---|---|
+| 16 scene photographs and artwork | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), public domain dedication. Credits below. |
+| Interface symbols (SF Symbols) | Supplied by macOS under Apple's [Xcode and Apple SDKs Agreement](https://developer.apple.com/support/terms/). They are not part of this repository. |
+
+The app has no third-party code dependencies. It links only Apple's system frameworks.
+The screenshots above show these photographs and Apple's interface elements.
+
+### Image credits
+
+CC0 does not require credit; these are listed with thanks and so each file's origin can be checked.
+The files are in `Sources/AtmosphereCore/Resources/Scenes`, resized and recompressed.
+Licenses are as stated on each Wikimedia Commons page when downloaded in December 2026.
+
+| File | Author or holder | License | Source |
+|---|---|---|---|
+| `mountains.jpg` | Kemo Sahab kemovsahab | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Mountain_stars_%28Unsplash%29.jpg) |
+| `forest.jpg` | Carmine De Fazio carminu | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Forest_under_fog_%28Unsplash%29.jpg) |
+| `meadow.jpg` | Z3lvs | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Dirt_road_and_pink_sunset_clouds_over_dry_grassland_at_Murrieta_Creek,_Murrieta,_California.jpg) |
+| `ocean.jpg` | Asaf R asafyrov | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Ocean_City_sunset_surfing_%28Unsplash%29.jpg) |
+| `rainWindow.jpg` | W.carter | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Raindrops_on_a_window_in_Brastad_3.jpg) |
+| `nightSky.jpg` | Photo by Felix Mittermeier | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Blue-universe-956981.jpg) |
+| `cabin.jpg` | Wilfredo Rodríguez (Wilfredor) | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Wood_fire_in_a_brick_fireplace,_Quebec_City.jpg) |
+| `library.jpg` | Michael D Beckwith from England | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Harewood_House_The_Old_Library_%2849671445282%29.jpg) |
+| `cafe.jpg` | Drew Coffman | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Empty_coffee_shop_interior_with_wooden_table_and_water_skis.jpg) |
+| `train.jpg` | Andy Li | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Train_window_of_the_West_Somerset_Railway_2025-07-27.jpg) |
+| `abstract.jpg` | Johannes Groll followhansi | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Lofoten,_Norway_%28Unsplash%29.jpg) |
+| `sakuraPark.jpg` | On-chan | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Cherry_blossom_in_Fukuokazeki_sakura_park.JPG) |
+| `sakuraBloom.jpg` | ウィキ太郎 (Wiki Taro) | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sakura_in_Yoyogi_Park_Tokyo_20170403.jpg) |
+| `sakuraNight.jpg` | Syced | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Night_sakura_along_Shibuya_River.jpg) |
+| `sakuraKyoto.jpg` | Hahifuheho | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Mt_Hiei_with_Cherry_Blossom.JPG) |
+| `sakuraPrint.jpg` | Rijksmuseum | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kersenbloesem_%60s_avonds_in_het_Maruyama_park_Maruyama_no_yozakura_%28titel_op_object%29,_RP-P-1988-422.jpg) |
+
+[ASSETS.md](ASSETS.md) is the register to update before adding any new recording or image.
