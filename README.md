@@ -10,13 +10,27 @@ Create your own atmosphere. An offline ambient soundscape app for macOS 14 and l
 
 ![Studio with per-layer volume controls](docs/screenshots/studio.jpg)
 
+## Install
+
+1. Download `Atmosphere-<version>.zip` from [Releases](https://github.com/Karan071/Atmosphere/releases/latest).
+2. Open it and move **Atmosphere** to Applications.
+3. Open the app. macOS blocks it the first time.
+4. Go to **System Settings > Privacy & Security** and choose **Open Anyway**.
+
+macOS warns you because the app is signed without a paid Apple certificate, so Apple has not checked it.
+The source is all here, and each release has a SHA-256 checksum:
+
+    shasum -a 256 -c Atmosphere-<version>.zip.sha256
+
+No account or login is needed. Atmosphere needs macOS 14 or later, on Apple silicon or Intel.
+
 ## Build and run
 
     ./Scripts/build-app.sh      # universal dist/Atmosphere.app
     open dist/Atmosphere.app
     swift test
 
-Or open `Package.swift` in Xcode.
+You need Xcode 26 or later, or open `Package.swift` in it. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What is in 1.0
 
@@ -39,11 +53,10 @@ Focus/Pomodoro is planned for 1.1.
 - `Tests`: unit tests, including offline audio rendering
 - `Assets`: the app icon, redrawn with `swift Scripts/make-icon.swift`
 
-## Distribution
+## Releasing
 
-The build script signs ad hoc, which is enough to run on the Mac that built it. A public release
-needs a Developer ID signature and notarization, or users must approve the app in
-System Settings > Privacy & Security.
+`./Scripts/package.sh` writes the zip and checksum to `dist/`. Pushing a `v` tag that matches `VERSION`
+makes GitHub Actions publish a release.
 
 ## Privacy
 
