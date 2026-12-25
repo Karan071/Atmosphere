@@ -105,4 +105,27 @@ public enum Catalog {
         else { return [] }
         return templates
     }()
+
+    /// Templates in which every word of `query` appears in the name, category, summary or sounds.
+    public static func search(_ query: String, category: String? = nil) -> [Template] {
+        let words = query.split(whereSeparator: \.isWhitespace)
+        return templates.filter { template in
+            guard category == nil || template.category == category else { return false }
+            let text = ([template.name, template.category, template.summary]
+                + template.layers.compactMap { sound($0.soundID)?.name }).joined(separator: " ")
+            return words.allSatisfy { text.localizedStandardContains($0) }
+        }
+    }
+}
+
+public enum TemplateOrder: String, CaseIterable, Sendable {
+    case featured = "Featured", favorites = "Favorites First", name = "Name"
+
+    public func sort(_ templates: [Template], favorites: Set<String>) -> [Template] {
+        switch self {
+        case .featured: templates
+        case .favorites: templates.filter { favorites.contains($0.id) } + templates.filter { !favorites.contains($0.id) }
+        case .name: templates.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        }
+    }
 }

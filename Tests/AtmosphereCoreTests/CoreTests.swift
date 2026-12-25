@@ -244,3 +244,173 @@ func recordingsLoopCleanly(id: String) {
         #expect(abs(channel.first! - channel.last!) <= largest)
     }
 }
+
+@Test func pomodoroRunsItsPhasesInOrder() {
+    let start = Date(timeIntervalSince1970: 0)
+    var settings = PomodoroSettings()
+    settings.rounds = 2
+    var timer = PomodoroTimer(settings: settings, now: start)
+    #expect(timer.remaining(at: start + 60) == 24 * 60)
+    timer.pause(at: start + 60)
+    #expect(timer.remaining(at: start + 9999) == 24 * 60)
+    timer.resume(at: start + 1000)
+    #expect(timer.remaining(at: start + 1060) == 23 * 60)
+    var seen: [PomodoroTimer.Phase] = []
+    for _ in 0..<4 {
+        timer.advance(at: start)
+        seen.append(timer.phase)
+    }
+    #expect(seen == [.shortBreak, .work, .longBreak, .work])
+    #expect(timer.round == 1)
+}
+
+@Test @MainActor func breaksChangeTheSceneAndWorkRestoresIt() async throws {
+    let (app, _) = try model()
+    var chimes = 0
+    app.chime = { chimes += 1 }
+    app.start(Catalog.templates[0])
+    var layer = app.mix.layers[0]
+    layer.volume = 0.13
+    app.update(layer)
+    let mix = app.mix, recents = app.recents, now = Date.now
+    app.pomodoroSettings.breakScene = .scene(.template(Catalog.templates[3].id))
+    app.startPomodoro(now: now)
+    app.clockTick(now: now + 24 * 60)
+    #expect(app.pomodoro?.phase == .work)
+    app.clockTick(now: now + 25 * 60)
+    #expect(app.pomodoro?.phase == .shortBreak)
+    #expect(app.origin == .template(Catalog.templates[3].id))
+    app.clockTick(now: now + 30 * 60)
+    #expect(app.mix == mix)
+    #expect(app.recents == recents)
+    #expect(chimes == 2)
+
+    app.pomodoroSettings.breakScene = .silence
+    app.startPomodoro(now: now)
+    app.nextPomodoroPhase(now: now)
+    #expect(!app.isPlaying)
+    app.nextPomodoroPhase(now: now)
+    #expect(app.isPlaying)
+    app.nextPomodoroPhase(now: now)
+    app.stopPomodoro()
+    #expect(!app.isPlaying && app.mix == mix)
+
+    // A sleep timer that runs out also ends the focus timer, so nothing starts again later.
+    app.startPomodoro(now: now)
+    app.startSleepTimer(minutes: 1)
+    app.tick(now: .now + 120, elapsed: 0.1)
+    #expect(app.pomodoro == nil && !app.isPlaying)
+    await app.loading?.value
+}
+
+@Test func schedulesFireOnceOnTheirDays() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: "Asia/Kolkata"))
+    func at(_ day: Int, _ hour: Int, _ minute: Int, _ second: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute, second: second))!
+    }
+    var schedule = Schedule(scene: .template("rainy-library"))
+    schedule.days = [2] // Monday; 28 December 2026 is one.
+    #expect(schedule.next(after: at(25, 12, 0), calendar: calendar) == at(28, 7, 0))
+    #expect(schedule.isDue(after: at(28, 6, 59, 59), now: at(28, 7, 0), calendar: calendar))
+    #expect(!schedule.isDue(after: at(28, 7, 0), now: at(28, 7, 0, 1), calendar: calendar))
+    #expect(!schedule.isDue(after: at(29, 6, 59, 59), now: at(29, 7, 0), calendar: calendar))
+    #expect(schedule.isDue(after: at(28, 6, 0), now: at(28, 7, 4), calendar: calendar), "A short delay still plays")
+    #expect(!schedule.isDue(after: at(28, 1, 0), now: at(28, 10, 0), calendar: calendar), "A start missed while asleep is skipped")
+    schedule.days = []
+    #expect(schedule.next(after: at(25, 12, 0), calendar: calendar) == nil)
+}
+
+@Test @MainActor func scheduledScenesRiseFromSilence() async throws {
+    let engine = try AudioEngine(manualRendering: true)
+    let defaults = UserDefaults(suiteName: URL.temporaryDirectory.appending(path: "test-\(UUID().uuidString)").path)!
+    let app = AppModel(container: try Store.container(inMemory: true), engine: engine, defaults: defaults)
+    let parts = Calendar.current.dateComponents([.hour, .minute], from: .now + 120)
+    var schedule = Schedule(scene: .template(Catalog.templates[1].id))
+    schedule.hour = parts.hour!
+    schedule.minute = parts.minute!
+    schedule.fadeIn = 10
+    app.schedules = [schedule]
+    let due = try #require(schedule.next(after: .now))
+    app.clockTick(now: due)
+    #expect(!app.isPlaying, "Nothing starts while the feature is off")
+
+    defaults.set(true, forKey: SmartFeature.schedules.rawValue)
+    app.clockTick(now: due - 1)
+    app.clockTick(now: due)
+    await app.loading?.value
+    #expect(app.isPlaying && app.isWaking)
+    #expect(app.origin == schedule.scene)
+    #expect(engine.wakeGain < 0.01)
+    app.tick(now: due + 300, elapsed: 0.1)
+    #expect(engine.wakeGain == 0.25)
+    app.tick(now: due + 600, elapsed: 0.1)
+    #expect(engine.wakeGain == 1 && !app.isWaking)
+
+    let again = AppModel(container: try Store.container(inMemory: true), engine: try AudioEngine(manualRendering: true), defaults: defaults)
+    #expect(again.schedules == [schedule])
+}
+
+@Test @MainActor func listeningIsCountedOnlyWhenOnAndPlaying() async throws {
+    let defaults = UserDefaults(suiteName: URL.temporaryDirectory.appending(path: "test-\(UUID().uuidString)").path)!
+    let app = AppModel(container: try Store.container(inMemory: true), engine: try AudioEngine(manualRendering: true), defaults: defaults)
+    let noon = Calendar.current.startOfDay(for: .now) + 12 * 3600
+    func listen(from: Double, to: Double) { for s in stride(from: from, through: to, by: 1) { app.tick(now: noon + s, elapsed: 0.1) } }
+    app.start(Catalog.templates[0])
+    await app.loading?.value
+    listen(from: 0, to: 60)
+    #expect(app.stats.isEmpty)
+    defaults.set(true, forKey: SmartFeature.stats.rawValue)
+    listen(from: 100, to: 160)
+    listen(from: 4000, to: 4060) // The gap between, as when the Mac sleeps, does not count.
+    app.pause()
+    listen(from: 4061, to: 4100)
+    #expect(abs(app.stats.total - 120) < 1)
+    let week = app.stats.recent(7, until: noon)
+    #expect(week.count == 7 && week.last?.seconds == app.stats.total)
+    app.clearStats()
+    #expect(app.stats.isEmpty)
+}
+
+@Test @MainActor func sharedMixesRoundTripAndAreChecked() throws {
+    let (app, _) = try model()
+    var mix = Catalog.templates[0].mix
+    mix.name = "Mine"
+    mix.layers.append(Layer(soundID: "import-secret"))
+    let file = try MixFile(sharing: mix)
+    #expect(!String(decoding: try file.data(), as: UTF8.self).contains("import-secret"))
+    let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).atmosphere")
+    try file.data().write(to: url)
+    defer { try? FileManager.default.removeItem(at: url) }
+    #expect(try app.importMix(from: url) == "Mine")
+    #expect(try app.importMix(from: url) == "Mine 2")
+    #expect(app.presets.first?.mix?.layers == Catalog.templates[0].layers)
+    #expect(!app.isPlaying)
+
+    func read(_ json: String) throws -> Mix { try MixFile(data: Data(json.utf8)).mix }
+    let layer = #"{"soundID":"rain","volume":99,"enabled":true,"muted":false}"#
+    let odd = try read(#"{"version":1,"mix":{"name":"x","visualID":"../../etc","masterVolume":50,"layers":[\#(layer),\#(layer)]}}"#)
+    #expect(odd.layers == [Layer(soundID: "rain", volume: 1)])
+    #expect(odd.visualID == "abstract" && odd.masterVolume == DefaultConfig.masterVolume)
+    #expect(throws: MixFile.Problem.self) { try read("not json") }
+    #expect(throws: MixFile.Problem.newer) { try read(#"{"version":2}"#) }
+    #expect(throws: MixFile.Problem.empty) { try read(#"{"version":1,"mix":{"name":"x","visualID":"ocean","masterVolume":1,"layers":[]}}"#) }
+}
+
+@Test @MainActor func searchSortAndStep() throws {
+    #expect(Catalog.search("").count == Catalog.templates.count)
+    #expect(Catalog.search("OCEAN").contains { $0.id == "ocean-escape" })
+    #expect(Catalog.search("thunder rain").contains { $0.id == "rainy-library" }, "Sounds are searched too")
+    #expect(Catalog.search("birds", category: "Sakura").allSatisfy { $0.category == "Sakura" })
+    #expect(Catalog.search("zzz").isEmpty)
+    let last = Catalog.templates.last!
+    #expect(TemplateOrder.favorites.sort(Catalog.templates, favorites: [last.id]).first == last)
+    #expect(TemplateOrder.name.sort(Catalog.templates, favorites: []).count == Catalog.templates.count)
+
+    let (app, _) = try model()
+    app.start(last)
+    app.step(1)
+    #expect(app.origin == .template(Catalog.templates[0].id))
+    app.step(-1)
+    #expect(app.origin == .template(last.id))
+}

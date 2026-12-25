@@ -38,6 +38,8 @@ public final class AudioEngine {
     public var masterVolume = Float(DefaultConfig.masterVolume)
     /// Extra attenuation used by the sleep timer.
     public var sleepGain: Float = 1
+    /// Extra attenuation used by the wake-up fade-in.
+    public var wakeGain: Float = 1
 
     /// Longest file held in memory; longer ones are streamed from disk.
     private let bufferedSeconds = 120.0
@@ -138,7 +140,7 @@ public final class AudioEngine {
             voice.node.volume = voice.gain
             if voice.removing && voice.gain == 0 { detach(id) }
         }
-        bus.outputVolume = transportGain * masterVolume * sleepGain
+        bus.outputVolume = transportGain * masterVolume * sleepGain * wakeGain
         if !isPlaying && transportGain == 0 && engine.isRunning { engine.pause() }
     }
 

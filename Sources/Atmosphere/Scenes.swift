@@ -86,7 +86,7 @@ struct SceneView: View {
 }
 
 /// Decodes each photograph once per size.
-@MainActor private enum SceneImages {
+@MainActor enum SceneImages {
     private static let cache = NSCache<NSString, NSImage>()
 
     static func image(_ id: String, large: Bool) -> NSImage? {

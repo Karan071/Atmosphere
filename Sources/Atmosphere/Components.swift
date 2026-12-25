@@ -194,6 +194,11 @@ extension View {
         }
     }
 
+    /// Shows just the symbol when space is short. The title stays for VoiceOver.
+    @ViewBuilder func iconOnly(_ compact: Bool) -> some View {
+        if compact { labelStyle(.iconOnly) } else { self }
+    }
+
     @ViewBuilder func prominentGlassButton() -> some View {
         if #available(macOS 26, *) {
             buttonStyle(.glassProminent)

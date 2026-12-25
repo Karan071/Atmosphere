@@ -2,13 +2,11 @@
 
 Create your own atmosphere. An offline ambient soundscape app for macOS 14 and later.
 
-![Discover screen with a falling-petal featured card and atmosphere grid](docs/screenshots/discover.jpg)
+![Discover screen with a sakura featured card, search and a grid of scenes](docs/screenshots/discover.jpg)
 
-| Immersive player | Sakura scenes |
+| Immersive player | Focus settings |
 |---|---|
-| ![Blossom Riverbank in the immersive player](docs/screenshots/player.jpg) | ![The five sakura scenes in Visuals](docs/screenshots/sakura.jpg) |
-
-![Studio with per-layer volume controls](docs/screenshots/studio.jpg)
+| ![Blossom Riverbank in the immersive player](docs/screenshots/player.jpg) | ![Pomodoro timer in Settings, with tabs for schedules and stats](docs/screenshots/focus.jpg) |
 
 ## Install
 
@@ -44,8 +42,19 @@ You need Xcode 26 or later, or open `Package.swift` in it. See [CONTRIBUTING.md]
 - Four app icons with light and dark versions, chosen in Settings > Icon
 - Optional smart features, off by default, in Settings > Intelligence: living mix, visuals that follow
   the sound, time-of-day suggestions, habit learning and a smart sleep timer
+- Optional focus tools, off by default, in Settings > Focus: a Pomodoro timer, schedules with a wake-up
+  fade-in, and listening stats
+- Media keys, headphone buttons and Control Center, plus an optional Option-Command-P shortcut from any app
+- Search across scenes and sounds, and sorting by favorites or name
+- Mix sharing with small `.atmosphere` files
 
-Focus/Pomodoro is planned for 1.1.
+Schedules need the app open and the Mac awake.
+
+## Share a mix
+
+Choose **File > Export Current Mix**, and attach the `.atmosphere` file to an issue or send it to a friend.
+To add one, open the file or choose **File > Import Mix**. The file is plain JSON with sounds, levels and a
+scene. It never contains imported audio.
 
 ## Layout
 
@@ -62,7 +71,7 @@ makes GitHub Actions publish a release.
 ## Privacy
 
 No accounts, analytics or network code. Imported audio is referenced where it is and never copied.
-If you turn on habit learning, what it learns stays in the app's preferences on this Mac.
+If you turn on habit learning, listening stats or schedules, that data stays in the app's preferences on this Mac.
 
 ## License
 

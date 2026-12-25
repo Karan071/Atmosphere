@@ -28,8 +28,18 @@ struct AtmosphereApp: App {
             }
             let model = AppModel(container: container, engine: try AudioEngine())
             model.errorMessage = startupError
-            if UserDefaults.standard.bool(forKey: "resumeOnLaunch") { model.play() }
+            model.chime = { NSSound(named: "Glass")?.play() }
+            // Someone who already uses the app does not need the welcome screen.
+            let defaults = UserDefaults.standard
+            if defaults.data(forKey: "session") != nil && defaults.object(forKey: WelcomeView.key) == nil {
+                defaults.set(true, forKey: WelcomeView.key)
+            }
+            if defaults.bool(forKey: "resumeOnLaunch") { model.play() }
             _model = State(initialValue: model)
+            DispatchQueue.main.async {
+                NowPlaying.shared.start(model)
+                GlobalShortcut.shared.start(model)
+            }
         } catch {
             fatalError("Atmosphere could not start: \(error)")
         }
@@ -41,14 +51,21 @@ struct AtmosphereApp: App {
         Window("Atmosphere", id: "main") {
             ContentView()
                 .environment(model)
-                .frame(minWidth: 880, minHeight: 580)
+                .frame(minWidth: 960, minHeight: 580)
                 .preferredColorScheme(.dark)
         }
         .defaultSize(width: 1120, height: 740)
         .commands {
+            CommandGroup(replacing: .importExport) {
+                Button("Import Mix…") { MixSharing.chooseImport(into: model) }
+                Button("Export Current Mix…") { MixSharing.export(model.mix) }
+                    .disabled(model.mix.layers.isEmpty)
+            }
             CommandMenu("Playback") {
                 Button(model.isPlaying ? "Pause" : "Play") { model.togglePlay() }
                     .keyboardShortcut(.return, modifiers: .command)
+                Button("Next Scene") { model.step(1) }.keyboardShortcut(.rightArrow, modifiers: [.command, .option])
+                Button("Previous Scene") { model.step(-1) }.keyboardShortcut(.leftArrow, modifiers: [.command, .option])
                 Button("Cancel Sleep Timer") { model.cancelSleepTimer() }
                     .disabled(model.sleepTimer == nil)
             }

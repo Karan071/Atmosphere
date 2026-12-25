@@ -31,6 +31,20 @@ public final class AppModel {
     public private(set) var missing: Set<String> = []
     public var errorMessage: String?
     public private(set) var habits = Habits()
+    public private(set) var pomodoro: PomodoroTimer?
+    public private(set) var pomodoroRemaining: TimeInterval = 0
+    public private(set) var stats = ListeningStats()
+    /// True while a scheduled scene is still rising to full volume.
+    public private(set) var isWaking = false
+    public var pomodoroSettings: PomodoroSettings { didSet { store(pomodoroSettings, "pomodoro") } }
+    public var schedules: [Schedule] {
+        didSet {
+            store(schedules, "schedules")
+            updateClock()
+        }
+    }
+    /// Called when a focus phase ends and the chime is on.
+    @ObservationIgnored public var chime: () -> Void = {}
 
     @ObservationIgnored private let engine: AudioEngine
     @ObservationIgnored private let context: ModelContext
@@ -39,6 +53,13 @@ public final class AppModel {
     @ObservationIgnored private var cache: [String: [[Float]]] = [:]
     @ObservationIgnored private var ticker: Timer?
     @ObservationIgnored private var lastTick = Date.now
+    @ObservationIgnored private var clock: Timer?
+    @ObservationIgnored private var lastClock = Date.now
+    @ObservationIgnored private var rise: Rise?
+    /// What was playing before a break changed it.
+    @ObservationIgnored private var workSession: (mix: Mix, origin: Origin, playing: Bool)?
+    @ObservationIgnored private var lastHeard: Date?
+    @ObservationIgnored private var unsavedListening: TimeInterval = 0
     @ObservationIgnored private var activity: NSObjectProtocol?
     @ObservationIgnored public private(set) var loading: Task<Void, Never>?
 
@@ -52,13 +73,20 @@ public final class AppModel {
         mix = session?.mix ?? first?.mix ?? Mix(name: "Untitled", visualID: "abstract")
         origin = session?.origin ?? first.map { .template($0.id) } ?? .custom
         recents = session?.recents ?? []
-        habits = defaults.data(forKey: "habits").flatMap { try? JSONDecoder().decode(Habits.self, from: $0) } ?? Habits()
+        func stored<Value: Decodable>(_ key: String) -> Value? {
+            defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
+        }
+        pomodoroSettings = stored("pomodoro") ?? PomodoroSettings()
+        schedules = stored("schedules") ?? []
+        habits = stored("habits") ?? Habits()
+        stats = stored("listening") ?? ListeningStats()
         // Lowers a level saved under the louder default, once. What the listener sets afterwards is kept.
         if !defaults.bool(forKey: "quieterDefaultApplied") {
             mix.masterVolume = min(mix.masterVolume, DefaultConfig.masterVolume)
             defaults.set(true, forKey: "quieterDefaultApplied")
         }
         reload()
+        updateClock()
     }
 
     // MARK: Transport
@@ -66,22 +94,27 @@ public final class AppModel {
     public func play() {
         isPlaying = true
         if sleepTimer == nil { engine.sleepGain = 1 }
+        engine.wakeGain = rise?.gain(at: .now) ?? 1
         sync()
     }
 
     public func pause() {
         isPlaying = false
+        endRise()
         engine.pause()
-        endActivity()
+        saveListening()
+        updateActivity()
         startTicking()
     }
 
     public func togglePlay() { isPlaying ? pause() : play() }
 
-    public func start(_ template: Template) {
+    public func start(_ template: Template) { open(resolve(template), as: .template(template.id)) }
+
+    private func resolve(_ template: Template) -> Mix {
         var mix = template.mix
         if isOn(.habits), let levels = habits.levels[template.id] { mix.layers = levels }
-        open(mix, as: .template(template.id))
+        return mix
     }
 
     public func start(_ preset: PresetRecord) {
@@ -97,6 +130,16 @@ public final class AppModel {
         }
     }
 
+    /// Plays the template `offset` places from the current one, wrapping round.
+    public func step(_ offset: Int) {
+        let all = Catalog.templates
+        guard !all.isEmpty else { return }
+        guard case .template(let id) = origin, let index = all.firstIndex(where: { $0.id == id }) else {
+            return start(all[offset > 0 ? 0 : all.count - 1])
+        }
+        start(all[(index + offset % all.count + all.count) % all.count])
+    }
+
     public func title(of origin: Origin) -> String? {
         switch origin {
         case .template(let id): Catalog.templates.first { $0.id == id }?.name
@@ -105,12 +148,30 @@ public final class AppModel {
         }
     }
 
-    private func open(_ new: Mix, as newOrigin: Origin) {
+    /// Plays a scene the app chose, not the listener, so it is left out of recents and habits.
+    private func change(to choice: Origin) {
+        switch choice {
+        case .template(let id):
+            guard let template = Catalog.templates.first(where: { $0.id == id }) else { return }
+            load(resolve(template), as: choice)
+        case .preset(let id):
+            guard let mix = presets.first(where: { $0.id == id })?.mix else { return }
+            load(mix, as: choice)
+        case .custom: return
+        }
+        play()
+    }
+
+    private func load(_ new: Mix, as newOrigin: Origin) {
         // The master volume is the listener's, not the preset's: keep it across switches.
         let master = mix.masterVolume
         mix = new
         mix.masterVolume = master
         origin = newOrigin
+    }
+
+    private func open(_ new: Mix, as newOrigin: Origin) {
+        load(new, as: newOrigin)
         recents = [newOrigin] + recents.filter { $0 != newOrigin }.prefix(5)
         if isOn(.habits) {
             habits.record(newOrigin, hour: Calendar.current.component(.hour, from: .now))
@@ -214,7 +275,7 @@ public final class AppModel {
         guard isPlaying else { return startTicking() }
         do {
             try engine.play()
-            beginActivity()
+            updateActivity()
             startTicking()
         } catch {
             isPlaying = false
@@ -232,7 +293,7 @@ public final class AppModel {
     }
 
     private func saveHabits() {
-        defaults.set(try? JSONEncoder().encode(habits), forKey: "habits")
+        store(habits, "habits")
     }
 
     /// Remembers levels that differ from a template, and forgets them once they match it again.
@@ -275,8 +336,137 @@ public final class AppModel {
         startTicking()
     }
 
+    // MARK: Focus
+
+    /// Call after switching a feature on or off in Settings.
+    public func featuresChanged() {
+        if !isOn(.pomodoro) { stopPomodoro() }
+        if !isOn(.stats) { saveListening() }
+        updateClock()
+    }
+
+    public func startPomodoro(now: Date = .now) {
+        workSession = nil
+        pomodoro = PomodoroTimer(settings: pomodoroSettings, now: now)
+        pomodoroRemaining = pomodoro?.remaining(at: now).rounded(.up) ?? 0
+        if case .scene(let scene) = pomodoroSettings.workScene { change(to: scene) } else if !isPlaying { play() }
+        updateClock()
+    }
+
+    public func togglePomodoroPause(now: Date = .now) {
+        guard let paused = pomodoro?.isPaused else { return }
+        paused ? pomodoro?.resume(at: now) : pomodoro?.pause(at: now)
+        updateClock()
+    }
+
+    /// Ends the current phase early, or on time when the clock calls it.
+    public func nextPomodoroPhase(now: Date = .now) {
+        guard var timer = pomodoro else { return }
+        let wasWork = timer.phase == .work
+        timer.advance(at: now)
+        pomodoro = timer
+        pomodoroRemaining = timer.remaining(at: now).rounded(.up)
+        if timer.settings.chime { chime() }
+        if wasWork {
+            guard timer.settings.breakScene != .keep else { return }
+            workSession = (mix, origin, isPlaying)
+            if case .scene(let scene) = timer.settings.breakScene { change(to: scene) } else { pause() }
+        } else {
+            restoreWork()
+        }
+    }
+
+    public func stopPomodoro() {
+        guard let timer = pomodoro else { return }
+        pomodoro = nil
+        pomodoroRemaining = 0
+        // Stopping in a break brings the work mix back, but does not start sound that a silent break stopped.
+        if timer.phase != .work { restoreWork(resume: isPlaying) }
+        updateClock()
+    }
+
+    private func restoreWork(resume: Bool = true) {
+        guard let session = workSession else { return }
+        workSession = nil
+        load(session.mix, as: session.origin)
+        if resume && session.playing { play() } else { sync() }
+    }
+
+    /// Runs once a second, but only while a focus timer or a schedule needs it. Playback has its own ticker.
+    func clockTick(now: Date = .now) {
+        if let timer = pomodoro, !timer.isPaused {
+            let remaining = timer.remaining(at: now).rounded(.up)
+            if remaining != pomodoroRemaining { pomodoroRemaining = remaining }
+            if remaining == 0 { nextPomodoroPhase(now: now) }
+        }
+        if isOn(.schedules), let due = schedules.last(where: { $0.isDue(after: lastClock, now: now) && title(of: $0.scene) != nil }) {
+            cancelSleepTimer()
+            // Already playing: switch scenes at the current volume, with no drop to silence.
+            if due.fadeIn > 0 && !isPlaying {
+                rise = Rise(minutes: due.fadeIn, now: now)
+                isWaking = true
+            }
+            change(to: due.scene)
+        }
+        lastClock = now
+    }
+
+    private func updateClock() {
+        let needed = pomodoro?.isPaused == false || (isOn(.schedules) && schedules.contains(where: \.enabled))
+        updateActivity()
+        guard needed != (clock != nil) else { return }
+        clock?.invalidate()
+        clock = nil
+        guard needed else { return }
+        lastClock = .now
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.clockTick() }
+        }
+        timer.tolerance = 0.1
+        RunLoop.main.add(timer, forMode: .common)
+        clock = timer
+    }
+
+    private func endRise() {
+        rise = nil
+        if isWaking { isWaking = false }
+    }
+
+    public func clearStats() {
+        stats = ListeningStats()
+        unsavedListening = 0
+        store(stats, "listening")
+    }
+
+    /// Counts real time between ticks, but not a gap such as the Mac sleeping.
+    private func countListening(now: Date) {
+        guard isPlaying, isOn(.stats) else { return lastHeard = nil }
+        if let lastHeard {
+            let gap = now.timeIntervalSince(lastHeard)
+            if gap > 0 && gap < 5 { unsavedListening += gap }
+        }
+        lastHeard = now
+        if unsavedListening >= 10 { saveListening(now: now) }
+    }
+
+    private func saveListening(now: Date = .now) {
+        guard unsavedListening > 0 else { return }
+        stats.add(unsavedListening, on: now)
+        unsavedListening = 0
+        store(stats, "listening")
+    }
+
+    private func store(_ value: some Encodable, _ key: String) {
+        defaults.set(try? JSONEncoder().encode(value), forKey: key)
+    }
+
     /// One step of fades and the sleep timer.
     public func tick(now: Date = .now, elapsed: Double) {
+        countListening(now: now)
+        if let rise {
+            engine.wakeGain = rise.gain(at: now)
+            if engine.wakeGain >= 1 { endRise() }
+        }
         if let timer = sleepTimer {
             engine.sleepGain = timer.gain(at: now)
             let remaining = timer.remaining(at: now).rounded(.up)
@@ -284,12 +474,16 @@ public final class AppModel {
             if remaining == 0 {
                 sleepTimer = nil
                 pause()
+                // A later work phase must not start sound again once the listener is asleep.
+                stopPomodoro()
             }
         }
         shapeLayers(now: now)
         engine.advance(by: elapsed)
         if engine.isSettled {
             engine.sleepGain = 1
+            // Also reached while a scheduled scene is still loading, so keep its fade-in.
+            engine.wakeGain = rise?.gain(at: now) ?? 1
             ticker?.invalidate()
             ticker = nil
         }
@@ -311,15 +505,16 @@ public final class AppModel {
         ticker = timer
     }
 
-    /// Stops App Nap from stalling fades while audio plays with no window open.
-    private func beginActivity() {
-        guard activity == nil else { return }
-        activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Playing ambient audio")
-    }
-
-    private func endActivity() {
-        activity.map(ProcessInfo.processInfo.endActivity)
-        activity = nil
+    /// Stops App Nap from stalling fades, timers and schedules while no window is open. The Mac can still sleep.
+    private func updateActivity() {
+        let needed = isPlaying || pomodoro?.isPaused == false || (isOn(.schedules) && schedules.contains(where: \.enabled))
+        guard needed != (activity != nil) else { return }
+        if needed {
+            activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Playing ambient audio")
+        } else {
+            activity.map(ProcessInfo.processInfo.endActivity)
+            activity = nil
+        }
     }
 
     // MARK: Library
@@ -387,6 +582,16 @@ public final class AppModel {
         removeSound(sound.id)
         context.delete(sound)
         save()
+    }
+
+    /// Adds a shared mix to the presets and returns its name there. Playback is left alone.
+    @discardableResult
+    public func importMix(from url: URL) throws -> String {
+        let mix = try MixFile(contentsOf: url).mix
+        let record = PresetRecord(name: unique(mix.name), mix: mix)
+        context.insert(record)
+        save()
+        return record.name
     }
 
     private func unique(_ name: String) -> String {

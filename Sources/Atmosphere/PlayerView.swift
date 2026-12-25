@@ -41,24 +41,9 @@ struct PlayerView: View {
                 Text(model.mix.name).font(.largeTitle.bold())
                 Text(summary).foregroundStyle(.secondary)
             }
-            HStack(spacing: 18) {
-                Button("Back", systemImage: "chevron.left", action: close).keyboardShortcut(.cancelAction)
-                PlayButton(size: 46).keyboardShortcut(.space, modifiers: [])
-                MasterVolume().frame(width: 180)
-                Menu("Atmosphere", systemImage: "square.grid.2x2") {
-                    ForEach(Catalog.templates) { template in
-                        Button(template.name) { model.start(template) }
-                    }
-                    if !model.presets.isEmpty { Divider() }
-                    ForEach(model.presets) { preset in Button(preset.name) { model.start(preset) } }
-                }
-                .fixedSize()
-                SleepTimerMenu()
-                Button("Studio", systemImage: "slider.horizontal.3", action: openStudio)
-                Button("Full Screen", systemImage: "arrow.up.left.and.arrow.down.right") {
-                    NSApp.keyWindow?.toggleFullScreen(nil)
-                }
-                .keyboardShortcut("f", modifiers: [.command, .control])
+            ViewThatFits(in: .horizontal) {
+                buttons(compact: false)
+                buttons(compact: true)
             }
         }
         .padding(20)
@@ -66,6 +51,30 @@ struct PlayerView: View {
         .glassPanel(cornerRadius: 26)
         .padding(28)
         .onHover { overControls = $0 }
+    }
+
+    private func buttons(compact: Bool) -> some View {
+        HStack(spacing: compact ? 10 : 18) {
+            Button("Back", systemImage: "chevron.left", action: close).keyboardShortcut(.cancelAction).iconOnly(compact)
+            PlayButton(size: 46).keyboardShortcut(.space, modifiers: [])
+            MasterVolume().frame(width: compact ? 110 : 180)
+            Menu("Atmosphere", systemImage: "square.grid.2x2") {
+                ForEach(Catalog.templates) { template in
+                    Button(template.name) { model.start(template) }
+                }
+                if !model.presets.isEmpty { Divider() }
+                ForEach(model.presets) { preset in Button(preset.name) { model.start(preset) } }
+            }
+            .fixedSize()
+            FocusMenu()
+            SleepTimerMenu()
+            Button("Studio", systemImage: "slider.horizontal.3", action: openStudio).iconOnly(compact)
+            Button("Full Screen", systemImage: "arrow.up.left.and.arrow.down.right") {
+                NSApp.keyWindow?.toggleFullScreen(nil)
+            }
+            .keyboardShortcut("f", modifiers: [.command, .control])
+            .iconOnly(compact)
+        }
     }
 
     private func reveal() {

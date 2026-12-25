@@ -19,6 +19,7 @@ struct ContentView: View {
     @Environment(AppModel.self) private var model
     @State private var destination: Destination = .discover
     @State private var immersive = false
+    @AppStorage(WelcomeView.key) private var welcomeSeen = false
 
     var body: some View {
         Group {
@@ -61,6 +62,14 @@ struct ContentView: View {
         }
         .animation(.easeInOut(duration: 0.4), value: immersive)
         .tint(sceneTint(model.mix.visualID))
+        .sheet(isPresented: Binding(get: { !welcomeSeen }, set: { if !$0 { welcomeSeen = true } })) {
+            WelcomeView { welcomeSeen = true }
+        }
+        .onOpenURL { url in
+            guard url.isFileURL else { return }
+            MixSharing.open([url], into: model)
+            destination = .saved
+        }
         .alert("Atmosphere", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") {}
         } message: {
@@ -74,7 +83,18 @@ private struct NowPlayingBar: View {
     let openPlayer: () -> Void
 
     var body: some View {
-        HStack(spacing: 16) {
+        ViewThatFits(in: .horizontal) {
+            bar(compact: false)
+            bar(compact: true)
+        }
+        .controlSize(.large)
+        .padding(12)
+        .glassPanel(cornerRadius: 22)
+        .padding(12)
+    }
+
+    private func bar(compact: Bool) -> some View {
+        HStack(spacing: compact ? 10 : 16) {
             Button(action: openPlayer) {
                 SceneView(id: model.mix.visualID).frame(width: 64, height: 40).clipShape(.rect(cornerRadius: 6))
             }
@@ -83,16 +103,15 @@ private struct NowPlayingBar: View {
             PlayButton()
             VStack(alignment: .leading) {
                 Text(model.mix.name).font(.headline).lineLimit(1)
-                Text(model.isPlaying ? "Playing" : "Paused").font(.caption).foregroundStyle(.secondary)
+                Text(model.isWaking ? "Fading in" : model.isPlaying ? "Playing" : "Paused").font(.caption).foregroundStyle(.secondary)
             }
-            Spacer()
-            MasterVolume().frame(width: 180)
+            .frame(minWidth: 110, alignment: .leading)
+            Spacer(minLength: 0)
+            MasterVolume().frame(width: compact ? 110 : 180)
+            FocusMenu()
             SleepTimerMenu()
             Button("Immerse", systemImage: "arrow.up.left.and.arrow.down.right", action: openPlayer)
+                .iconOnly(compact)
         }
-        .controlSize(.large)
-        .padding(12)
-        .glassPanel(cornerRadius: 22)
-        .padding(12)
     }
 }

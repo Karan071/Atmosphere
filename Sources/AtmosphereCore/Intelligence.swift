@@ -1,12 +1,15 @@
 import Foundation
 
-/// The optional smart features. All run on this Mac from simple rules, and all are off until switched on.
+/// The optional features. All run on this Mac, and all are off until switched on.
 public enum SmartFeature: String, CaseIterable, Sendable {
     case livingMix = "smartLivingMix"
     case reactiveVisuals = "smartReactiveVisuals"
     case timeSuggestions = "smartTimeSuggestions"
     case habits = "smartHabits"
     case sleepWindDown = "smartSleepWindDown"
+    case pomodoro = "focusPomodoro"
+    case schedules = "focusSchedules"
+    case stats = "focusStats"
 }
 
 /// Slow drift in layer levels, so a loop does not feel like a loop.

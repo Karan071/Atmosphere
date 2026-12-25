@@ -12,12 +12,13 @@ struct MenuBarView: View {
                 SceneView(id: model.mix.visualID).frame(width: 56, height: 40).clipShape(.rect(cornerRadius: 6))
                 VStack(alignment: .leading) {
                     Text(model.mix.name).font(.headline).lineLimit(1)
-                    Text(model.isPlaying ? "Playing" : "Paused").font(.caption).foregroundStyle(.secondary)
+                    Text(model.isWaking ? "Fading in" : model.isPlaying ? "Playing" : "Paused").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 PlayButton()
             }
             MasterVolume()
+            FocusMenu()
             Menu("Switch Atmosphere") {
                 if !model.presets.isEmpty {
                     Section("My Atmospheres") {

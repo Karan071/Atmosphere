@@ -52,6 +52,7 @@ struct SavedView: View {
                         renaming = preset
                     }
                     Button("Duplicate") { model.duplicate(preset) }
+                    Button("Export…") { MixSharing.export(mix) }
                     Button("Delete…", role: .destructive) { deleting = preset }
                 } label: {
                     Image(systemName: "ellipsis.circle")
