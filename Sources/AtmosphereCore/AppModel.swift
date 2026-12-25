@@ -16,14 +16,20 @@ public final class AppModel {
         var mix: Mix
         var origin: Origin
         var recents: [Origin]
+        var drafts: [Origin: Mix]?
     }
 
     /// The parts of the mix, observed one by one: a view that shows the scene must not redraw for every step of a
     /// volume slider. Views should read these, and use `mix` only in actions.
     public private(set) var mixName: String
-    public private(set) var visualID: String
+    public private(set) var visualID: String { didSet { updateEdited() } }
     public private(set) var masterVolume: Double
-    public private(set) var layers: [Layer] { didSet { updateSoundIDs() } }
+    public private(set) var layers: [Layer] {
+        didSet {
+            updateSoundIDs()
+            updateEdited()
+        }
+    }
     /// Which sounds are in the mix, in order. Unlike `layers`, unchanged by levels.
     public private(set) var soundIDs: [String] = []
     public private(set) var mix: Mix {
@@ -35,7 +41,10 @@ public final class AppModel {
             if layers != newValue.layers { layers = newValue.layers }
         }
     }
-    public private(set) var origin: Origin
+    public private(set) var origin: Origin { didSet { updateEdited() } }
+    /// True once the sounds, levels or picture differ from the original. Stored, so a view that shows it does not
+    /// redraw for every step of a volume slider.
+    public private(set) var isEdited = false
     public private(set) var isPlaying = false
     public private(set) var presets: [PresetRecord] = []
     public private(set) var favorites: Set<String> = []
@@ -61,6 +70,12 @@ public final class AppModel {
     }
     /// Called when a focus phase ends and the chime is on.
     @ObservationIgnored public var chime: () -> Void = {}
+
+    /// Edited scenes and mixes that are not playing now, so that choosing another never loses work.
+    @ObservationIgnored private var drafts: [Origin: Mix] = [:]
+    /// The window's own, so changes appear in the Edit menu.
+    @ObservationIgnored public weak var undoManager: UndoManager?
+    @ObservationIgnored private var lastEdit: (name: String, time: Date)?
 
     @ObservationIgnored private let engine: AudioEngine
     @ObservationIgnored private let context: ModelContext
@@ -90,6 +105,7 @@ public final class AppModel {
         var mix = session?.mix ?? first?.mix ?? Mix(name: "Untitled", visualID: "abstract")
         origin = session?.origin ?? first.map { .template($0.id) } ?? .custom
         recents = session?.recents ?? []
+        drafts = session?.drafts ?? [:]
         func stored<Value: Decodable>(_ key: String) -> Value? {
             defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
         }
@@ -108,6 +124,7 @@ public final class AppModel {
         layers = mix.layers
         soundIDs = mix.layers.map(\.soundID)
         reload()
+        updateEdited()
         updateClock()
         engine.onFailure = { [weak self] in self?.audioFailed($0) }
     }
@@ -146,6 +163,13 @@ public final class AppModel {
         guard let mix = preset.mix else { return errorMessage = "“\(preset.name)” could not be read." }
         open(mix, as: .preset(preset.id))
     }
+
+    /// What a click on a scene or mix does: plays it, or pauses it if it is the one playing.
+    public func choose(_ choice: Origin) {
+        if isPlaying(choice) { pause() } else { start(choice) }
+    }
+
+    public func isPlaying(_ choice: Origin) -> Bool { isPlaying && origin == choice }
 
     public func start(_ origin: Origin) {
         switch origin {
@@ -187,15 +211,69 @@ public final class AppModel {
         play()
     }
 
+    /// Edits to what is being left are kept, and come back when it is opened again.
     private func load(_ new: Mix, as newOrigin: Origin) {
-        // The master volume is the listener's, not the preset's: keep it across switches.
-        let master = mix.masterVolume
+        guard newOrigin != origin else { return }
+        let kept = drafts[newOrigin]
+        drafts[origin] = origin != .custom && isEdited ? mix : nil
+        put(kept ?? new, as: newOrigin)
+        // A mix may have been renamed since it was edited.
+        mixName = new.name
+    }
+
+    private func put(_ new: Mix, as newOrigin: Origin) {
+        // The master volume is the listener's, not the mix's: keep it across switches.
+        let master = masterVolume
         mix = new
         mix.masterVolume = master
         origin = newOrigin
+        drafts[newOrigin] = nil
+    }
+
+    /// The scene or mix as it was made or last saved. Nil if it no longer exists.
+    private var original: Mix? {
+        switch origin {
+        case .template(let id): Catalog.templates.first { $0.id == id }?.mix
+        case .preset(let id): presets.first { $0.id == id }?.mix
+        case .custom: nil
+        }
+    }
+
+    private func updateEdited() {
+        let edited = original.map { layers != $0.layers || visualID != $0.visualID } ?? false
+        if edited != isEdited { isEdited = edited }
+    }
+
+    // MARK: Undo
+
+    /// Call before a change. Steps of the same change close together, such as a slider moving, undo as one.
+    private func rememberForUndo(_ name: String, continuous: Bool = false) {
+        guard let undoManager else { return }
+        let now = Date.now
+        if continuous, !undoManager.isUndoing, let lastEdit, lastEdit.name == name, now.timeIntervalSince(lastEdit.time) < 1 {
+            return self.lastEdit = (name, now)
+        }
+        lastEdit = continuous ? (name, now) : nil
+        let before = mix, from = origin
+        undoManager.beginUndoGrouping()
+        undoManager.registerUndo(withTarget: self) { app in
+            MainActor.assumeIsolated { app.restore(before, as: from, name) }
+        }
+        undoManager.setActionName(name)
+        undoManager.endUndoGrouping()
+    }
+
+    private func restore(_ old: Mix, as from: Origin, _ name: String) {
+        rememberForUndo(name) // Becomes the redo.
+        lastEdit = nil
+        let exists = from == .custom || title(of: from) != nil
+        if from != origin, origin != .custom { drafts[origin] = isEdited ? mix : nil }
+        put(old, as: exists ? from : .custom)
+        sync()
     }
 
     private func open(_ new: Mix, as newOrigin: Origin) {
+        if newOrigin != origin { rememberForUndo("Change Scene") }
         load(new, as: newOrigin)
         recents = [newOrigin] + recents.filter { $0 != newOrigin }.prefix(5)
         if isOn(.habits) {
@@ -215,11 +293,14 @@ public final class AppModel {
     }
 
     public func setVisual(_ id: String) {
+        guard id != visualID else { return }
+        rememberForUndo("Change Picture")
         visualID = id
         persist()
     }
 
     public func addSound(_ id: String) {
+        rememberForUndo("Add \(info(for: id).name)")
         if let index = layers.firstIndex(where: { $0.soundID == id }) {
             layers[index].enabled = true
         } else {
@@ -229,13 +310,18 @@ public final class AppModel {
     }
 
     public func removeSound(_ id: String) {
+        guard soundIDs.contains(id) else { return }
+        rememberForUndo("Remove \(info(for: id).name)")
         layers.removeAll { $0.soundID == id }
         sync()
     }
 
     public func update(_ layer: Layer) {
         guard let index = layers.firstIndex(where: { $0.soundID == layer.soundID }) else { return }
-        let toggled = layers[index].enabled != layer.enabled
+        guard layers[index] != layer else { return }
+        let toggled = layers[index].enabled != layer.enabled, sound = info(for: layer.soundID).name
+        if layers[index].volume != layer.volume { rememberForUndo("Change \(sound) Level", continuous: true) }
+        else { rememberForUndo("Change \(sound)") }
         layers[index] = layer
         if toggled {
             sync()
@@ -246,9 +332,11 @@ public final class AppModel {
         }
     }
 
+    /// Puts a scene back as it was made, or a mix back as it was last saved.
     public func restoreDefaults() {
-        guard case .template(let id) = origin, let template = Catalog.templates.first(where: { $0.id == id }) else { return }
-        mix = template.mix
+        guard isEdited, let original else { return }
+        rememberForUndo("Restore Original")
+        put(original, as: origin)
         sync()
     }
 
@@ -432,7 +520,8 @@ public final class AppModel {
     private func restoreWork(resume: Bool = true) {
         guard let session = workSession else { return }
         workSession = nil
-        load(session.mix, as: session.origin)
+        if origin != session.origin, origin != .custom { drafts[origin] = isEdited ? mix : nil }
+        put(session.mix, as: session.origin)
         if resume && session.playing { play() } else { sync() }
     }
 
@@ -594,6 +683,7 @@ public final class AppModel {
         guard case .preset(let id) = origin, let preset = presets.first(where: { $0.id == id }) else { return }
         preset.mix = mix
         save()
+        updateEdited()
     }
 
     public func rename(_ preset: PresetRecord, to name: String) {
@@ -615,6 +705,7 @@ public final class AppModel {
         let removed = Origin.preset(preset.id)
         if origin == removed { origin = .custom }
         recents.removeAll { $0 == removed }
+        drafts[removed] = nil
         context.delete(preset)
         save()
         persist()
@@ -635,6 +726,8 @@ public final class AppModel {
     /// Forgets an import. The user's file is left untouched.
     public func removeImport(_ sound: ImportedSound) {
         removeSound(sound.id)
+        // Undoing past this would bring back a sound that is gone.
+        undoManager?.removeAllActions(withTarget: self)
         context.delete(sound)
         save()
     }
@@ -650,7 +743,7 @@ public final class AppModel {
     }
 
     private func unique(_ name: String) -> String {
-        let base = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "My Atmosphere" : name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let base = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "My Mix" : name.trimmingCharacters(in: .whitespacesAndNewlines)
         let taken = Set(presets.map(\.name))
         var candidate = base
         var n = 2
@@ -674,6 +767,6 @@ public final class AppModel {
 
     private func persist() {
         learnLevels()
-        defaults.set(try? JSONEncoder().encode(Session(mix: mix, origin: origin, recents: recents)), forKey: "session")
+        defaults.set(try? JSONEncoder().encode(Session(mix: mix, origin: origin, recents: recents, drafts: drafts)), forKey: "session")
     }
 }

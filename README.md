@@ -31,9 +31,9 @@ No account or login is needed. Atmosphere needs macOS 14 or later, on Apple sili
 
 ## Get started
 
-1. In **Discover**, choose a scene to play it.
+1. In **Discover**, click a scene to play it. Click it again to pause.
 2. In **Studio**, set the level of each sound, add others, or import your own audio.
-3. Choose **Save Preset** to keep your mix. It appears in **Saved**.
+3. Choose **Save as New Mix** to keep your version. It appears in **Saved**.
 4. Choose **Immerse** to fill the window with the scene.
 5. Set a sleep timer from the player or the menu bar, and the sound fades out when it ends.
 
@@ -65,10 +65,11 @@ The sound keeps playing when you close the window. Use the menu bar icon to cont
 
 | Keys | Action |
 |---|---|
+| Space | Play or pause, except while typing or with keyboard navigation on |
 | Command-Return | Play or pause |
+| Command-Z | Undo a change to the sounds, picture or scene |
 | Option-Command-Right Arrow | Next scene |
 | Option-Command-Left Arrow | Previous scene |
-| Space | Play or pause, in the immersive player |
 | Escape | Leave the immersive player |
 | Control-Command-F | Full screen, in the immersive player |
 | Option-Command-P | Play or pause from any app. Turn it on in Settings > General. |
@@ -78,15 +79,15 @@ The sound keeps playing when you close the window. Use the menu bar icon to cont
 - 17 scenes to start from, five of them a sakura pack
 - 14 real field recordings and 5 generated sounds, looped without an audible cut
 - Layered looping audio with per-layer volume, mute, fades and a peak limiter
-- Custom presets, favorites, recently played and local audio import
+- Your own mixes, favorites, recently played and local audio import
 - 16 photographic scenes with animated petals, rain, fire and water, and Reduce Motion support
 - Liquid Glass controls on macOS 26 and later
 - Immersive player, menu bar player and sleep timer
 - Four app icons with light and dark versions, chosen in Settings > Icon
 - Optional smart features, off by default, in Settings > Intelligence: living mix, visuals that follow
   the sound, time-of-day suggestions, habit learning and a smart sleep timer
-- Optional focus tools, off by default, in Settings > Focus: a Pomodoro timer, schedules with a wake-up
-  fade-in, and listening stats
+- A Pomodoro timer, started from the Focus button in the player
+- Optional schedules with a wake-up fade-in, and listening stats, in Settings > Focus
 - A flip clock over the picture in the player while a focus or sleep timer runs, with its opacity in
   Settings > Focus
 - Media keys, headphone buttons and Control Center, plus an optional Option-Command-P shortcut from any app
@@ -99,7 +100,7 @@ Schedules need the app open and the Mac awake.
 
 Choose **File > Export Current Mix**, and attach the `.atmosphere` file to an issue or send it to a friend.
 To add one, open the file or choose **File > Import Mix**. The file is plain JSON with sounds, levels and a
-scene. It never contains imported audio.
+picture. It never contains imported audio.
 
 ## Troubleshooting
 
@@ -119,7 +120,7 @@ and what you did just before the problem.
 
 ## Uninstall
 
-Quit Atmosphere and move it to the Trash. To remove your presets and settings too, run:
+Quit Atmosphere and move it to the Trash. To remove your mixes and settings too, run:
 
     rm -r ~/Library/Application\ Support/Atmosphere
     defaults delete io.github.atmosphere-app.Atmosphere

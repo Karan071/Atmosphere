@@ -17,20 +17,20 @@ struct MenuBarView: View {
                 SceneView(id: model.visualID).frame(width: 56, height: 40).clipShape(.rect(cornerRadius: 6))
                 VStack(alignment: .leading) {
                     Text(model.mixName).font(.headline).lineLimit(1)
-                    Text(model.isWaking ? "Fading in" : model.isPlaying ? "Playing" : "Paused").font(.caption).foregroundStyle(.secondary)
+                    Text(model.status).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 PlayButton()
             }
             MasterVolume()
             FocusMenu()
-            Menu("Switch Atmosphere") {
+            Menu("Change Scene") {
                 if !model.presets.isEmpty {
-                    Section("My Atmospheres") {
+                    Section("My Mixes") {
                         ForEach(model.presets) { preset in Button(preset.name) { model.start(preset) } }
                     }
                 }
-                Section("Templates") {
+                Section("Scenes") {
                     ForEach(Catalog.templates) { template in Button(template.name) { model.start(template) } }
                 }
             }

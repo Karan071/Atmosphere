@@ -30,7 +30,7 @@ struct VisualsView: View {
                     .disabled(reduceMotion)
                 }
                 if reduceMotion {
-                    Text("Reduce Motion is on in System Settings, so scenes are shown as still images.")
+                    Text("Reduce Motion is on in System Settings, so pictures do not move.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 LazyVGrid(columns: cardColumns, spacing: 20) {
@@ -72,7 +72,7 @@ struct VisualsView: View {
             .buttonStyle(.plain)
             .contentShape(.rect(cornerRadius: 12))
             .hoverLift(Binding(get: { hovered == scene.id }, set: { hovered = $0 ? scene.id : nil }))
-            .accessibilityLabel("Use \(scene.name)")
+            .accessibilityLabel("Use the \(scene.name) picture")
             .accessibilityAddTraits(selected ? .isSelected : [])
             HStack {
                 Text(scene.name).font(.headline)

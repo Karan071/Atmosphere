@@ -1,6 +1,14 @@
 import SwiftUI
 import AtmosphereCore
 
+extension AppModel {
+    /// The line under the name in the player bar and the menu bar.
+    var status: String {
+        let state = isWaking ? "Fading in" : isPlaying ? "Playing" : "Paused"
+        return isEdited ? "\(state) · Edited" : state
+    }
+}
+
 struct PlayButton: View {
     @Environment(AppModel.self) private var model
     var size: Double = 34
@@ -121,18 +129,17 @@ struct MixCard<Actions: View>: View {
     let mix: Mix
     let subtitle: String
     let origin: AppModel.Origin
-    let play: () -> Void
     @ViewBuilder var actions: Actions
     @State private var hovering = false
 
     var body: some View {
-        let current = model.origin == origin && model.isPlaying
+        let current = model.isPlaying(origin)
         VStack(alignment: .leading, spacing: 8) {
-            Button(action: play) {
+            Button { model.choose(origin) } label: {
                 SceneView(id: mix.visualID, animated: hovering || current)
                     .aspectRatio(1.6, contentMode: .fit)
                     .overlay(alignment: .bottomTrailing) {
-                        Image(systemName: current ? "speaker.wave.2.circle.fill" : "play.circle.fill")
+                        Image(systemName: current ? "pause.circle.fill" : "play.circle.fill")
                             .font(.system(size: 30)).foregroundStyle(.white).shadow(radius: 4).padding(10)
                             .contentTransition(.symbolEffect(.replace))
                             .scaleEffect(hovering ? 1.15 : 1)
@@ -143,7 +150,7 @@ struct MixCard<Actions: View>: View {
             .buttonStyle(.plain)
             .contentShape(.rect(cornerRadius: 12))
             .hoverLift($hovering)
-            .accessibilityLabel("Play \(mix.name)")
+            .accessibilityLabel("\(current ? "Pause" : "Play") \(mix.name)")
             .accessibilityValue(current ? "Playing" : "")
             HStack(alignment: .firstTextBaseline) {
                 Text(mix.name).font(.headline)
@@ -176,7 +183,7 @@ struct TemplateCard: View {
     let template: Template
 
     var body: some View {
-        MixCard(mix: template.mix, subtitle: template.summary, origin: .template(template.id), play: { model.start(template) }) {
+        MixCard(mix: template.mix, subtitle: template.summary, origin: .template(template.id)) {
             FavoriteButton(template: template)
         }
     }

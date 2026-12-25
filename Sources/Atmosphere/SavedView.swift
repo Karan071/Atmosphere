@@ -12,12 +12,12 @@ struct SavedView: View {
         Group {
             if favorites.isEmpty && model.presets.isEmpty {
                 ContentUnavailableView("Nothing Saved Yet", systemImage: "heart",
-                    description: Text("Favorite a template in Discover, or save your own mix in Studio."))
+                    description: Text("Favorite a scene in Discover, or save your own mix in Studio."))
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
                         if !model.presets.isEmpty {
-                            Text("My Atmospheres").font(.title2.bold())
+                            Text("My Mixes").font(.title2.bold())
                             LazyVGrid(columns: cardColumns, spacing: 24) {
                                 ForEach(model.presets) { preset in card(preset) }
                             }
@@ -33,19 +33,19 @@ struct SavedView: View {
                 }
             }
         }
-        .alert("Rename Preset", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { preset in
+        .alert("Rename Mix", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { preset in
             TextField("Name", text: $name)
             Button("Rename") { model.rename(preset, to: name) }
             Button("Cancel", role: .cancel) {}
         }
-        .confirmationDialog("Delete this preset?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { preset in
+        .confirmationDialog("Delete this mix?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { preset in
             Button("Delete “\(preset.name)”", role: .destructive) { model.delete(preset) }
         }
     }
 
     @ViewBuilder private func card(_ preset: PresetRecord) -> some View {
         if let mix = preset.mix {
-            MixCard(mix: mix, subtitle: "Custom atmosphere", origin: .preset(preset.id), play: { model.start(preset) }) {
+            MixCard(mix: mix, subtitle: "My mix", origin: .preset(preset.id)) {
                 Menu {
                     Button("Rename…") {
                         name = preset.name

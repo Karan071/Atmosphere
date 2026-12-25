@@ -39,6 +39,7 @@ struct AtmosphereApp: App {
             DispatchQueue.main.async {
                 NowPlaying.shared.start(model)
                 GlobalShortcut.shared.start(model)
+                SpaceToPlay.shared.start(model)
                 Task { await SceneImages.warmUp() }
             }
         } catch {

@@ -8,7 +8,6 @@ struct PlayerView: View {
     @State private var controlsVisible = true
     @State private var hideTask: Task<Void, Never>?
     @State private var overControls = false
-    @AppStorage(SmartFeature.pomodoro.rawValue) private var focusOn = false
     @State private var width = 0.0
 
     var body: some View {
@@ -54,7 +53,7 @@ struct PlayerView: View {
                 Text(model.mixName).font(.largeTitle.bold())
                 Text(summary).foregroundStyle(.secondary)
             }
-            buttons(compact: width < (focusOn ? 1200 : 1040))
+            buttons(compact: width < (model.pomodoro == nil ? 1150 : 1200))
         }
         .padding(20)
         .controlSize(.large)
@@ -68,7 +67,7 @@ struct PlayerView: View {
             Button("Back", systemImage: "chevron.left", action: close).keyboardShortcut(.cancelAction).iconOnly(compact)
             PlayButton(size: 46).keyboardShortcut(.space, modifiers: [])
             MasterVolume().frame(width: compact ? 110 : 180)
-            Menu("Atmosphere", systemImage: "square.grid.2x2") {
+            Menu("Scenes", systemImage: "square.grid.2x2") {
                 ForEach(Catalog.templates) { template in
                     Button(template.name) { model.start(template) }
                 }
