@@ -165,3 +165,57 @@ func everySoundIsAudibleBoundedAndSeamless(id: String) {
     app.importSound(from: URL.temporaryDirectory.appending(path: "nope.txt"))
     #expect(app.errorMessage != nil)
 }
+
+@Test func livingMixStaysWithinBounds() {
+    for second in stride(from: 0.0, to: 600, by: 3) {
+        #expect((0.76...1.24).contains(LivingMix.factor(for: "rain", at: second)))
+    }
+}
+
+@Test func windDownQuietensSharpSoundsOnly() {
+    let start = Date.now
+    let timer = SleepTimer(duration: 3600, now: start)
+    #expect(timer.windDown(at: start) == 0)
+    #expect(timer.windDown(at: start.addingTimeInterval(3300)) == 0.5)
+    #expect(timer.windDown(at: start.addingTimeInterval(3600)) == 1)
+    #expect(WindDown.factor(for: "birds", progress: 1) < 0.2)
+    #expect(WindDown.factor(for: "brownNoise", progress: 1) == 1)
+}
+
+@Test func visualsFollowTheSound() {
+    var mix = Mix(name: "x", visualID: "rainWindow", layers: [Layer(soundID: "rain", volume: 1)])
+    let loud = SceneResponse(mix: mix)
+    mix.layers[0].muted = true
+    #expect(loud.rain > 1)
+    #expect(SceneResponse(mix: mix).rain < 0.5)
+    #expect(loud.fire == 1)
+}
+
+@Test @MainActor func habitsRememberLevelsAndFavorites() throws {
+    let engine = try AudioEngine(manualRendering: true)
+    let defaults = UserDefaults(suiteName: URL.temporaryDirectory.appending(path: "test-\(UUID().uuidString)").path)!
+    let model = AppModel(container: try Store.container(inMemory: true), engine: engine, defaults: defaults)
+    let template = Catalog.templates[0], other = Catalog.templates[1]
+
+    model.start(template)
+    #expect(model.habits.isEmpty, "Nothing is learned while the feature is off")
+
+    defaults.set(true, forKey: SmartFeature.habits.rawValue)
+    model.start(template)
+    model.start(template)
+    var layer = model.mix.layers[0]
+    layer.volume = 0.11
+    model.update(layer)
+    model.start(other)
+    model.start(template)
+    #expect(model.mix.layers[0].volume == 0.11)
+    let hour = Calendar.current.component(.hour, from: .now)
+    #expect(model.habits.favorite(hour: hour) == .template(template.id))
+
+    model.restoreDefaults()
+    model.start(other)
+    model.start(template)
+    #expect(model.mix.layers == template.layers)
+    model.forgetHabits()
+    #expect(model.habits.isEmpty)
+}

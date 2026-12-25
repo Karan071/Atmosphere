@@ -10,6 +10,14 @@ struct SceneView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("animationsEnabled") private var animationsEnabled = true
     @State private var visible = true
+    @Environment(AppModel.self) private var model: AppModel?
+    @AppStorage(SmartFeature.reactiveVisuals.rawValue) private var reactive = false
+
+    /// Only the scene that is playing follows the sound; other thumbnails stay as designed.
+    private var response: SceneResponse {
+        guard reactive, let model, model.mix.visualID == id else { return SceneResponse() }
+        return SceneResponse(mix: model.mix)
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -29,6 +37,7 @@ struct SceneView: View {
     }
 
     @ViewBuilder private func frame(_ size: CGSize, time: Double?) -> some View {
+        let response = response
         if let image = SceneImages.image(id, large: size.width > 420), size.width > 0, size.height > 0 {
             let scale = max(size.width / image.size.width, size.height / image.size.height)
             let fill = CGSize(width: image.size.width * scale, height: image.size.height * scale)
@@ -43,9 +52,9 @@ struct SceneView: View {
                     Image(nsImage: image).resizable().interpolation(.high)
                     if time != nil {
                         Canvas { context, canvas in
-                            let painter = Painter(context: context, size: canvas, t: t)
+                            let painter = Painter(context: context, size: canvas, t: t, response: response)
                             if let water = Self.ripples[id] {
-                                painter.ripple(image, area: water.area, strength: water.strength, frequency: water.frequency)
+                                painter.ripple(image, area: water.area, strength: water.strength * (id == "ocean" || id.hasPrefix("sakura") ? response.water : 1), frequency: water.frequency)
                             }
                             painter.anchored(id)
                         }
@@ -55,7 +64,7 @@ struct SceneView: View {
                 .scaleEffect(zoom)
                 .offset(x: drift.width, y: drift.height + sway)
                 if time != nil {
-                    Canvas { context, canvas in Painter(context: context, size: canvas, t: t).weather(id) }
+                    Canvas { context, canvas in Painter(context: context, size: canvas, t: t, response: response).weather(id) }
                 }
             }
             .frame(width: size.width, height: size.height)
@@ -127,6 +136,7 @@ private struct Painter {
     var context: GraphicsContext
     let size: CGSize
     let t: Double
+    var response = SceneResponse()
     var w: Double { size.width }
     var h: Double { size.height }
     var unit: Double { max(min(w, h) / 600, 0.35) }
@@ -227,7 +237,7 @@ private struct Painter {
     }
 
     func birds(_ count: Int, y: Double, color: Color) {
-        for i in 0..<count {
+        for i in 0..<Int(Double(count) * response.birds) {
             let x = cycle(t * 0.018 + Double(i) * 0.035 + noise(i, 80) * 0.03) * 1.5 - 0.25
             let py = (y + 0.05 * noise(i, 81) + 0.008 * sin(t * 0.9 + Double(i))) * h
             let span = (7 + 5 * noise(i, 82)) * unit, flap = sin(t * 6 + Double(i) * 2) * span * 0.55
@@ -243,7 +253,7 @@ private struct Painter {
         // Two depths: fine and slow behind, long and quick in front.
         for (layer, (length, speed, width)) in [(14.0, 0.8, 0.8), (30.0, 1.4, 1.5)].enumerated() {
             var path = Path()
-            for i in 0..<count / (layer + 1) {
+            for i in 0..<Int(Double(count) * response.rain) / (layer + 1) {
                 let y = cycle(noise(i, 7 + layer) + t * speed * (0.85 + 0.3 * noise(i, 8))) * (h + 80) - 40
                 let x = noise(i, 6 + layer * 9) * (w + 60)
                 path.move(to: CGPoint(x: x, y: y))
@@ -255,7 +265,7 @@ private struct Painter {
 
     /// Drops that hang on the glass, then run down leaving a trail.
     func runningDrops(_ count: Int) {
-        for i in 0..<count {
+        for i in 0..<Int(Double(count) * response.rain) {
             let progress = cycle(noise(i, 90) + t * (0.04 + 0.06 * noise(i, 91)))
             let fall = progress * progress
             let x = noise(i, 92) * w + sin(fall * 22 + Double(i)) * 4 * unit, y = fall * (h * 1.25) - h * 0.05
@@ -285,7 +295,7 @@ private struct Painter {
                 [(0.55, 4.0, 0.035, 0.0), (0.33, 7.5, 0.055, 0.0), (0.12, 17.0, 0.095, 3.0)].enumerated() {
             context.drawLayer { layer in
                 if blur > 0 { layer.addFilter(.blur(radius: blur * unit)) }
-                for i in 0..<Int(Double(count) * share * area) {
+                for i in 0..<Int(Double(count) * share * area * response.wind) {
                     let n = i + depth * 1000
                     let fall = cycle(noise(n, 100) + t * speed * (0.7 + 0.6 * noise(n, 101)))
                     let x = cycle(noise(n, 102) + fall * 0.25 + t * 0.012 * (1 + noise(n, 103))
@@ -340,9 +350,9 @@ private struct Painter {
             twinkle(60, x: 0...1, y: 0...0.55)
             shootingStar(every: 11)
         case "cabin":
-            glow(0.45, 0.55, 0.42, rgb(0xff7a1f, 0.20 * flicker(1)))
-            glow(0.42, 0.72, 0.18, rgb(0xffb347, 0.25 * flicker(4)))
-            motes(55, x: 0.3...0.62, y: 0.0...0.68, speed: 0.22, radius: 1.5, wander: 0.04, color: rgb(0xffb45a))
+            glow(0.45, 0.55, 0.42, rgb(0xff7a1f, 0.20 * flicker(1) * response.fire))
+            glow(0.42, 0.72, 0.18, rgb(0xffb347, 0.25 * flicker(4) * response.fire))
+            motes(Int(55 * response.fire), x: 0.3...0.62, y: 0.0...0.68, speed: 0.22, radius: 1.5, wander: 0.04, color: rgb(0xffb45a))
         case "library":
             for (i, lamp) in [(0.045, 0.41), (0.40, 0.39), (0.845, 0.25)].enumerated() {
                 glow(lamp.0, lamp.1, 0.09, rgb(0xffc978, 0.32 * (0.9 + 0.1 * sin(t * 1.3 + Double(i)))))

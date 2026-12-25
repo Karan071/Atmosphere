@@ -26,6 +26,8 @@ Or open `Package.swift` in Xcode.
 - 16 photographic scenes with animated petals, rain, fire and water, and Reduce Motion support
 - Liquid Glass controls on macOS 26 and later
 - Immersive player, menu bar player and sleep timer
+- Optional smart features, off by default, in Settings > Intelligence: living mix, visuals that follow
+  the sound, time-of-day suggestions, habit learning and a smart sleep timer
 
 Focus/Pomodoro is planned for 1.1.
 
@@ -45,6 +47,7 @@ System Settings > Privacy & Security.
 ## Privacy
 
 No accounts, analytics or network code. Imported audio is referenced where it is and never copied.
+If you turn on habit learning, what it learns stays in the app's preferences on this Mac.
 
 ## License
 

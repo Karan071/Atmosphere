@@ -30,6 +30,7 @@ public final class AppModel {
     /// Sounds in the current mix that could not be loaded.
     public private(set) var missing: Set<String> = []
     public var errorMessage: String?
+    public private(set) var habits = Habits()
 
     @ObservationIgnored private let engine: AudioEngine
     @ObservationIgnored private let context: ModelContext
@@ -51,6 +52,7 @@ public final class AppModel {
         mix = session?.mix ?? first?.mix ?? Mix(name: "Untitled", visualID: "abstract")
         origin = session?.origin ?? first.map { .template($0.id) } ?? .custom
         recents = session?.recents ?? []
+        habits = defaults.data(forKey: "habits").flatMap { try? JSONDecoder().decode(Habits.self, from: $0) } ?? Habits()
         // Lowers a level saved under the louder default, once. What the listener sets afterwards is kept.
         if !defaults.bool(forKey: "quieterDefaultApplied") {
             mix.masterVolume = min(mix.masterVolume, DefaultConfig.masterVolume)
@@ -76,7 +78,11 @@ public final class AppModel {
 
     public func togglePlay() { isPlaying ? pause() : play() }
 
-    public func start(_ template: Template) { open(template.mix, as: .template(template.id)) }
+    public func start(_ template: Template) {
+        var mix = template.mix
+        if isOn(.habits), let levels = habits.levels[template.id] { mix.layers = levels }
+        open(mix, as: .template(template.id))
+    }
 
     public func start(_ preset: PresetRecord) {
         guard let mix = preset.mix else { return errorMessage = "“\(preset.name)” could not be read." }
@@ -106,6 +112,10 @@ public final class AppModel {
         mix.masterVolume = master
         origin = newOrigin
         recents = [newOrigin] + recents.filter { $0 != newOrigin }.prefix(5)
+        if isOn(.habits) {
+            habits.record(newOrigin, hour: Calendar.current.component(.hour, from: .now))
+            saveHabits()
+        }
         play()
     }
 
@@ -212,6 +222,41 @@ public final class AppModel {
         }
     }
 
+    // MARK: Smart features
+
+    public func isOn(_ feature: SmartFeature) -> Bool { defaults.bool(forKey: feature.rawValue) }
+
+    public func forgetHabits() {
+        habits = Habits()
+        saveHabits()
+    }
+
+    private func saveHabits() {
+        defaults.set(try? JSONEncoder().encode(habits), forKey: "habits")
+    }
+
+    /// Remembers levels that differ from a template, and forgets them once they match it again.
+    private func learnLevels() {
+        guard isOn(.habits), case .template(let id) = origin,
+              let template = Catalog.templates.first(where: { $0.id == id }) else { return }
+        let changed = mix.layers == template.layers ? nil : mix.layers
+        guard habits.levels[id] != changed else { return }
+        habits.levels[id] = changed
+        saveHabits()
+    }
+
+    /// Nudges layer levels for the living mix and the sleep wind-down. With both off, restores the set levels.
+    private func shapeLayers(now: Date) {
+        guard isPlaying else { return }
+        let living = isOn(.livingMix)
+        let progress = isOn(.sleepWindDown) ? sleepTimer?.windDown(at: now) ?? 0 : 0
+        for layer in mix.layers where layer.enabled {
+            var volume = layer.effectiveVolume * WindDown.factor(for: layer.soundID, progress: progress)
+            if living { volume *= LivingMix.factor(for: layer.soundID, at: now.timeIntervalSinceReferenceDate) }
+            engine.setVolume(Float(min(volume, 1)), for: layer.soundID)
+        }
+    }
+
     // MARK: Sleep timer
 
     public func startSleepTimer(minutes: Double) {
@@ -241,6 +286,7 @@ public final class AppModel {
                 pause()
             }
         }
+        shapeLayers(now: now)
         engine.advance(by: elapsed)
         if engine.isSettled {
             engine.sleepGain = 1
@@ -367,6 +413,7 @@ public final class AppModel {
     }
 
     private func persist() {
+        learnLevels()
         defaults.set(try? JSONEncoder().encode(Session(mix: mix, origin: origin, recents: recents)), forKey: "session")
     }
 }

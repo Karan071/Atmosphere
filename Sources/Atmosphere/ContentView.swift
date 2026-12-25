@@ -33,6 +33,12 @@ struct ContentView: View {
                         Label(item.rawValue, systemImage: item.symbol).tag(item)
                     }
                     .navigationSplitViewColumnWidth(190)
+                    .safeAreaInset(edge: .bottom) {
+                        SettingsLink { Label("Settings", systemImage: "gear") }
+                            .buttonStyle(.borderless)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(14)
+                    }
                 } detail: {
                     Group {
                         switch destination {

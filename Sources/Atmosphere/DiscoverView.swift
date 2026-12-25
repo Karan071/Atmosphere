@@ -4,6 +4,23 @@ import AtmosphereCore
 struct DiscoverView: View {
     @Environment(AppModel.self) private var model
     @State private var category = "All"
+    @AppStorage(SmartFeature.timeSuggestions.rawValue) private var timeSuggestions = false
+    @AppStorage(SmartFeature.habits.rawValue) private var habitsOn = false
+
+    /// A habit for this hour wins over the general time-of-day suggestion.
+    private func suggestion(at date: Date) -> (reason: String, title: String, origin: AppModel.Origin)? {
+        let hour = Calendar.current.component(.hour, from: date)
+        if habitsOn, let origin = model.habits.favorite(hour: hour), let title = model.title(of: origin) {
+            return ("You often play this around now", title, origin)
+        }
+        guard timeSuggestions else { return nil }
+        let category = TimeOfDay.category(hour: hour)
+        let matches = Catalog.templates.filter { $0.category == category }
+        guard !matches.isEmpty else { return nil }
+        // Rotates daily among the templates that suit the hour.
+        let template = matches[(Calendar.current.ordinality(of: .day, in: .era, for: date) ?? 0) % matches.count]
+        return ("Suggested for this time of day", template.name, .template(template.id))
+    }
 
     private var categories: [String] {
         ["All"] + Catalog.templates.map(\.category).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
@@ -15,6 +32,21 @@ struct DiscoverView: View {
                 // The featured card follows what is selected.
                 if let featured = Catalog.templates.first(where: { $0.visualID == model.mix.visualID }) ?? Catalog.templates.first {
                     hero(featured).id(featured.id).transition(.opacity)
+                }
+                TimelineView(.everyMinute) { timeline in
+                    if let suggestion = suggestion(at: timeline.date) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "sparkles").foregroundStyle(.tint)
+                            VStack(alignment: .leading) {
+                                Text(suggestion.title).font(.headline)
+                                Text(suggestion.reason).font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button("Play", systemImage: "play.fill") { model.start(suggestion.origin) }
+                        }
+                        .padding(14)
+                        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 12))
+                    }
                 }
                 let recent = model.recents.filter { model.title(of: $0) != nil }
                 if !recent.isEmpty {
