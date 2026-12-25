@@ -1,6 +1,11 @@
 # Atmosphere
 
-Create your own atmosphere. An offline ambient soundscape app for macOS 14 and later.
+Atmosphere is a free Mac app that plays the sound of real places behind scenes that move. Use it to work,
+rest or fall asleep. It works offline, needs no account, and all of its source code is here.
+
+**[Download for Mac](https://github.com/Karan071/Atmosphere/releases/latest)** |
+[Try the sounds in your browser](https://karan071.github.io/Atmosphere/) |
+[Report a problem](https://github.com/Karan071/Atmosphere/issues)
 
 ![Discover screen with a sakura featured card, search and a grid of scenes](docs/screenshots/discover.jpg)
 
@@ -12,8 +17,10 @@ Create your own atmosphere. An offline ambient soundscape app for macOS 14 and l
 
 1. Download `Atmosphere-<version>.zip` from [Releases](https://github.com/Karan071/Atmosphere/releases/latest).
 2. Open it and move **Atmosphere** to Applications.
-3. Open the app. macOS blocks it the first time.
-4. Go to **System Settings > Privacy & Security** and choose **Open Anyway**.
+3. Open the app. macOS says **"Atmosphere" Not Opened**. Choose **Done**, not **Move to Trash**.
+4. Go to **System Settings > Privacy & Security**, scroll down to **Security**, and choose **Open Anyway**.
+
+You only do this once.
 
 macOS warns you because the app is signed without a paid Apple certificate, so Apple has not checked it.
 The source is all here, and each release has a SHA-256 checksum:
@@ -22,17 +29,53 @@ The source is all here, and each release has a SHA-256 checksum:
 
 No account or login is needed. Atmosphere needs macOS 14 or later, on Apple silicon or Intel.
 
-## Build and run
+## Get started
 
-    ./Scripts/build-app.sh      # universal dist/Atmosphere.app
-    open dist/Atmosphere.app
-    swift test
+1. In **Discover**, choose a scene to play it.
+2. In **Studio**, set the level of each sound, add others, or import your own audio.
+3. Choose **Save Preset** to keep your mix. It appears in **Saved**.
+4. Choose **Immerse** to fill the window with the scene.
+5. Set a sleep timer from the player or the menu bar, and the sound fades out when it ends.
 
-You need Xcode 26 or later, or open `Package.swift` in it. See [CONTRIBUTING.md](CONTRIBUTING.md).
+The sound keeps playing when you close the window. Use the menu bar icon to control it or to quit.
 
-## What is in 1.0
+## Scenes
 
-- 17 templates, five of them a sakura pack, defined in `Sources/AtmosphereCore/Resources/templates.json`
+| Scene | Category | What you hear |
+|---|---|---|
+| Rainy Library | Study | Soft rain against tall windows, a quiet room, far-off thunder. |
+| Deep Focus | Work | Warm brown noise under a slow drone. |
+| Cozy Cabin | Relax | A crackling fire while wind and rain pass outside. |
+| Forest Morning | Nature | Birdsong, a small stream and stirring leaves. |
+| Ocean Escape | Nature | Rolling waves, sea wind and distant gulls. |
+| Midnight Coding | Work | A mellow synth pad with rain on the glass. |
+| Japanese Cafe | Relax | A murmuring cafe on a rainy afternoon. |
+| Mountain Night | Nature | High wind and crickets under the stars. |
+| Train Journey | Travel | Wheels on the rails and the hum of the carriage. |
+| Summer Evening | Nature | Crickets and a light breeze at dusk. |
+| Gentle Rain | Relax | Light rain with a distant wind. |
+| Sleep Sanctuary | Sleep | Deep brown noise and gentle rain to drift off to. |
+| Hanami Afternoon | Sakura | Petals falling through a full canopy, birdsong and a light breeze. |
+| Blossom Riverbank | Sakura | Slow water beneath a long row of cherry trees. |
+| Spring Mountain | Sakura | A wide river, open wind and blossoms below the hills. |
+| Night Blossom | Sakura | Soft rain on lit streets and pink trees after dark. |
+| Lantern Hanami | Sakura | Torchlight, night insects and a quiet drone, after an old print. |
+
+## Keyboard shortcuts
+
+| Keys | Action |
+|---|---|
+| Command-Return | Play or pause |
+| Option-Command-Right Arrow | Next scene |
+| Option-Command-Left Arrow | Previous scene |
+| Space | Play or pause, in the immersive player |
+| Escape | Leave the immersive player |
+| Control-Command-F | Full screen, in the immersive player |
+| Option-Command-P | Play or pause from any app. Turn it on in Settings > General. |
+
+## Features
+
+- 17 scenes to start from, five of them a sakura pack
 - 14 real field recordings and 5 generated sounds, looped without an audible cut
 - Layered looping audio with per-layer volume, mute, fades and a peak limiter
 - Custom presets, favorites, recently played and local audio import
@@ -58,17 +101,54 @@ Choose **File > Export Current Mix**, and attach the `.atmosphere` file to an is
 To add one, open the file or choose **File > Import Mix**. The file is plain JSON with sounds, levels and a
 scene. It never contains imported audio.
 
+## Troubleshooting
+
+**There is no Open Anyway button.** Open the app again, choose **Done**, and go straight back to
+**Privacy & Security**. The button appears only after a blocked attempt, and for about an hour.
+
+**The audio device did not respond.** This can happen just after the Mac wakes or when you change headphones
+or speakers. Wait a moment and press Play again.
+
+**A schedule did not start.** Atmosphere must be open and the Mac awake at that time.
+
+**An imported sound shows a warning.** Atmosphere plays your file from where it is. If you moved it to another
+disk or deleted it, import it again.
+
+For anything else, [open an issue](https://github.com/Karan071/Atmosphere/issues) with your macOS version
+and what you did just before the problem.
+
+## Uninstall
+
+Quit Atmosphere and move it to the Trash. To remove your presets and settings too, run:
+
+    rm -r ~/Library/Application\ Support/Atmosphere
+    defaults delete io.github.atmosphere-app.Atmosphere
+
+Your own audio files are not touched.
+
+## Build and run
+
+    ./Scripts/build-app.sh      # universal dist/Atmosphere.app
+    open dist/Atmosphere.app
+    swift test
+
+You need Xcode 26 or later, or open `Package.swift` in it. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Layout
 
 - `Sources/AtmosphereCore`: models, sound library, synthesis, audio engine, persistence, app state
 - `Sources/Atmosphere`: SwiftUI and AppKit interface
+- `Sources/AudioGuard`: turns audio hardware failures into errors that Swift can handle
 - `Tests`: unit tests, including offline audio rendering
+- `docs`: the [website](https://karan071.github.io/Atmosphere/)
 - `Assets`: the app icon, redrawn with `swift Scripts/make-icon.swift`
 
 ## Releasing
 
 `./Scripts/package.sh` writes the zip and checksum to `dist/`. Pushing a `v` tag that matches `VERSION`
 makes GitHub Actions publish a release.
+
+The [changelog](CHANGELOG.md) lists what is in each version.
 
 ## Privacy
 
